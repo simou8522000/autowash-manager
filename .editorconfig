@@ -1,0 +1,29 @@
+; AutoWash Manager — editor defaults.
+; PSR-12 requires 4-space indentation for PHP (ADR-009).
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.php]
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json,neon}]
+indent_style = space
+indent_size = 2
+
+[*.xml*]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false
+
+[Makefile]
+indent_style = tab

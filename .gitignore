@@ -1,0 +1,41 @@
+# Composer
+# vendor/ is intentionally NOT tracked. It is generated and namespace-scoped by
+# the release build (ADR-005) and injected into the distributable ZIP.
+/vendor/
+composer.lock.bak
+
+# Build output
+/build/
+/dist/
+*.zip
+
+# Node
+/node_modules/
+/assets/dist/
+
+# Tooling caches
+/.phpunit.cache/
+/.phpunit.result.cache
+/.php-cs-fixer.cache
+/phpcs.cache
+/phpstan.cache
+
+# Local overrides — the *.dist files are the tracked source of truth
+/phpcs.xml
+/phpstan.neon
+/phpunit.xml
+
+# Environment
+.env
+.env.*
+
+# Editors / OS
+/.idea/
+/.vscode/
+*.sublime-*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
