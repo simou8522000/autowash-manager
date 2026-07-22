@@ -1,0 +1,32 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 8
+
+    paths:
+        - src
+        - autowash-manager.php
+        - uninstall.php
+
+    excludePaths:
+        analyse:
+            - vendor
+            - node_modules
+            - build
+
+    # The bootstrap file is deliberately written in PHP 7.0-compatible syntax so
+    # that the version guard can render an admin notice rather than causing a
+    # parse error on an unsupported host. See ARCHITECTURE.md section 9.1.
+    treatPhpDocTypesAsCertain: false
+
+    # Constants defined by the bootstrap before the autoloader is registered.
+    bootstrapFiles:
+        - tests/phpstan-constants.php
+
+    ignoreErrors:
+        # WordPress core is untyped in many places; the WordPress extension supplies
+        # stubs, but a small number of dynamic returns cannot be narrowed further.
+        -
+            message: '#^Cannot access offset .* on mixed\.$#'
+            path: src/Core/Config/Config.php

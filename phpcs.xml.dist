@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<ruleset name="AutoWash Manager">
+
+	<description>
+		PSR-12 as the formatting standard, with WordPress Coding Standards retained
+		as a security and internationalisation ruleset. See ADR-009 in ARCHITECTURE.md.
+	</description>
+
+	<file>src</file>
+	<file>tests</file>
+	<file>bin</file>
+	<file>autowash-manager.php</file>
+	<file>uninstall.php</file>
+
+	<exclude-pattern>*/vendor/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
+	<exclude-pattern>*/assets/dist/*</exclude-pattern>
+	<exclude-pattern>*/build/*</exclude-pattern>
+
+	<arg name="basepath" value="."/>
+	<arg name="colors"/>
+	<arg name="parallel" value="8"/>
+	<arg name="extensions" value="php"/>
+	<arg value="sp"/>
+
+	<!--
+		1. Formatting standard.
+		PSR-12 governs braces, indentation, line length, import ordering and
+		declaration style throughout the project.
+	-->
+	<rule ref="PSR12">
+		<!--
+			The bootstrap file must parse on PHP 7.0 so that the version guard can
+			render an admin notice instead of triggering a parse error. It therefore
+			cannot declare strict types in the PSR-12 required position.
+		-->
+		<exclude-pattern>autowash-manager.php</exclude-pattern>
+	</rule>
+
+	<!--
+		2. Security ruleset (WPCS).
+		These sniffs catch real vulnerabilities and are non-negotiable. They are
+		the reason WPCS is retained at all.
+	-->
+	<rule ref="WordPress.Security.EscapeOutput"/>
+	<rule ref="WordPress.Security.ValidatedSanitizedInput"/>
+	<rule ref="WordPress.Security.NonceVerification"/>
+	<rule ref="WordPress.Security.SafeRedirect"/>
+	<rule ref="WordPress.Security.PluginMenuSlug"/>
+	<rule ref="WordPress.DB.PreparedSQL"/>
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+	<rule ref="WordPress.DB.RestrictedFunctions"/>
+	<rule ref="WordPress.DB.RestrictedClasses"/>
+
+	<!--
+		3. Internationalisation.
+		Every user-facing string must be translatable and bound to our text domain.
+	-->
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="autowash-manager"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!--
+		4. Correctness and global-scope hygiene.
+	-->
+	<rule ref="WordPress.WP.DeprecatedFunctions"/>
+	<rule ref="WordPress.WP.DeprecatedParameters"/>
+	<rule ref="WordPress.WP.EnqueuedResourceParameters"/>
+	<rule ref="WordPress.WP.GlobalVariablesOverride"/>
+	<rule ref="WordPress.PHP.NoSilencedErrors"/>
+	<rule ref="WordPress.PHP.DevelopmentFunctions"/>
+	<rule ref="WordPress.CodeAnalysis.AssignmentInTernaryCondition"/>
+	<rule ref="WordPress.CodeAnalysis.EmptyPHPStatement"/>
+
+	<!--
+		5. Global namespace prefixing.
+		Only applies to code that actually reaches the global namespace; all
+		namespaced classes are inherently safe.
+	-->
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="awm"/>
+				<element value="AWM"/>
+				<element value="AutoWash\Manager"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!--
+		6. Deliberately NOT enabled — these conflict with PSR-12 and PSR-4.
+		Recorded here so the omission reads as a decision rather than an oversight.
+
+		WordPress.Files.FileName
+			Requires class-booking-service.php. Incompatible with PSR-4 autoloading,
+			which is a hard requirement (ADR-002).
+
+		WordPress.NamingConventions.ValidFunctionName
+			Requires snake_case methods. We use camelCase for internal methods and
+			snake_case only for hooked callbacks and public API functions (ADR-009).
+
+		WordPress.NamingConventions.ValidVariableName
+			Requires snake_case properties; PSR-12 convention is camelCase.
+
+		WordPress.PHP.YodaConditions / Generic.WhiteSpace.*
+			Purely cosmetic and directly contradicted by PSR-12.
+
+		WordPress.Arrays.*
+			Alignment rules that conflict with PSR-12 spacing.
+	-->
+
+	<!--
+		PHP version compatibility. Mirrors the minimum enforced by the bootstrap guard.
+	-->
+	<config name="testVersion" value="8.2-"/>
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!--
+		Test fixtures are exempt from the output-escaping sniff: assertions on raw
+		values are not rendered output.
+	-->
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
+</ruleset>
