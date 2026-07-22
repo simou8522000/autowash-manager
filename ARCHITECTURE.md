@@ -2256,4 +2256,45 @@ PHPStan level 8 clean · PHPUnit 45 tests, 66 assertions · `composer qa` exit 0
 
 ---
 
+### Phase 2 — Step 1: Value Objects (2026-07-23)
+
+Module documentation: [`docs/modules/value-objects.md`](docs/modules/value-objects.md)
+
+**Decisions taken by product**
+
+| Decision | Choice | Consequence |
+|---|---|---|
+| Phone validation | Own E.164 normaliser, no dependency | Honours ADR-013. Validates structure, not assignment; unassigned-but-well-formed numbers fail at delivery instead. |
+| Entity identifiers | Typed ID value objects | `CustomerId` and `VehicleId` are distinct types. Transposed-argument bugs become static-analysis errors instead of silent data corruption. |
+| Currency | Carried inside `Money` | Cross-currency arithmetic throws. Costs one column now; retrofitting would be a migration on financial records. |
+
+**Delivered**
+
+`Money`, `Currency`, `PhoneNumber`, `EmailAddress`, `DateRange`, `AbstractId`,
+`BranchId`, `CustomerId`, `VehicleId`, `PlateNumber`, `InvalidValueException`.
+
+**Design notes worth carrying forward**
+
+- **The currency exponent is data, not an assumption.** JPY is exponent 0, KWD is
+  3. Hard-coding "two decimal places" would charge 100× or 1000× the correct
+  amount, silently.
+- **`DateRange` is half-open, `[start, end)`.** A bay booked 09:00–10:00 and
+  another 10:00–11:00 must not collide, or availability reports "full" on a
+  half-empty day.
+- **`PlateNumber` stores two forms** — display and comparable. Matching on raw
+  input creates duplicate vehicles and splits the service history a wash business
+  depends on.
+- **Private constructors, named factories.** `new Money(2550, $usd)` gives no
+  clue whether 2550 is cents or dollars; `fromMinorUnits()` does.
+- **Domain exceptions are untranslated.** Domain cannot call `__()` — WordPress
+  is not loaded. Translation happens where the failure is caught.
+
+**Verification:** lint 67 files · layers 47 files · PHPCS 0/0 · PHPStan level 8
+clean · PHPUnit **146 tests, 210 assertions** · `composer qa` exit 0.
+
+**Next:** Step 2 — Branch domain, including the default-branch seed deferred
+from Phase 1.
+
+---
+
 *End of document. Update before considering any phase complete.*
