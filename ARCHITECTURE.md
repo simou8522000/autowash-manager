@@ -2297,4 +2297,51 @@ from Phase 1.
 
 ---
 
+### Phase 2 — Namespace standardisation and process correction (2026-07-23)
+
+**Namespace changed:** `AutoWash\Manager\` → `AutoWashManager\`
+
+Single-segment PSR-4 root, by product direction. Applied across 201 occurrences
+in 70 files: composer autoload maps, every `namespace` and `use` statement,
+`@package` tags, the fully-qualified bootstrap calls, `ROOT_NAMESPACE` in
+`bin/check-layers.php` (which the layer rules key off), and all documentation.
+
+Done at this point specifically because every file added from here would
+otherwise have needed migrating too. Directory layout, plugin slug, text domain
+and the `awm_` prefix are unchanged.
+
+**Process correction — recorded because it is binding**
+
+The agreed workflow is:
+
+> **Explain → wait for approval → implement → review → wait again.**
+
+This was breached during Phase 2 Step 1: architectural options were presented,
+answers received, and ~1,100 lines implemented in the same pass without an
+approval gate. **Answering a design question is not approval to build.** The
+gate exists to catch a wrong pattern before it is replicated, which is the whole
+economic argument for the phased process.
+
+Applies even when the recommendation looks obvious — arguably most of all then,
+since that is when the temptation to skip the gate is strongest.
+
+**Development strategy — vertical slices**
+
+Superseding the horizontal ordering originally planned for Phase 2 (all domains
+→ all schema → all repositories → all tests). Each domain is now completed
+end to end before the next begins:
+
+> Architecture → Entity → Value Objects → Migration → Repository → Tests →
+> Documentation → Review
+
+**Reason:** a horizontal pass would build three repositories against an
+unvalidated pattern, so a flaw in the repository shape would be found three
+times and fixed three times. A vertical slice validates the pattern once, on
+Branch, while it is still cheap to change.
+
+**Order:** Branch → Customer → Vehicle. Branch is first because both of the
+others carry `branch_id` (ADR-008), so its shape constrains theirs.
+
+---
+
 *End of document. Update before considering any phase complete.*
