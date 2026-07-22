@@ -27,8 +27,8 @@ final class Deactivator
      * @var list<string>
      */
     private const CRON_HOOKS = [
-        'autowash_prune_logs',
-        'autowash_retry_notifications',
+        'awm_prune_logs',
+        'awm_retry_notifications',
     ];
 
     public static function run(): void
@@ -59,8 +59,8 @@ final class Deactivator
                 "DELETE FROM {$wpdb->options}
                  WHERE option_name LIKE %s
                     OR option_name LIKE %s",
-                $wpdb->esc_like('_transient_autowash_') . '%',
-                $wpdb->esc_like('_transient_timeout_autowash_') . '%'
+                $wpdb->esc_like('_transient_awm_') . '%',
+                $wpdb->esc_like('_transient_timeout_awm_') . '%'
             )
         );
 

@@ -9,7 +9,7 @@ use AutoWash\Manager\Infrastructure\Logging\LogRecord;
 use wpdb;
 
 /**
- * Writes log records to the `autowash_logs` table.
+ * Writes log records to the `awm_logs` table.
  *
  * The default handler. A queryable log is what makes a support ticket
  * answerable in minutes rather than hours — an operator can be asked for a

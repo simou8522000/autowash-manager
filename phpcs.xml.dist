@@ -164,16 +164,31 @@
 		therefore inherently collision-safe, and bin/ and tests/ never load inside
 		WordPress.
 
-		NOTE: WPCS requires a prefix of at least four characters. See ADR-015.
+		THE PREFIX IS DECLARED AS "awm_", NOT "awm" (ADR-016).
+
+		WPCS requires prefixes of at least four characters and rejects a bare
+		"awm" as too short. The underscore counts, so "awm_" satisfies the
+		minimum while matching exactly the identifiers the project actually
+		uses: awm_settings, AWM_VERSION, awm_booking_created. Matching is
+		case-insensitive, so one entry covers both cases.
+
+		This matters more than it looks. The obvious workaround — excluding the
+		ShortPrefixPassed error — does NOT do what it appears to: WPCS discards
+		a rejected prefix entirely, leaving the sniff with an empty prefix list
+		and nothing to enforce. It reports success while checking nothing.
+
+		Verified empirically, both directions: with "awm_" declared, a
+		deliberately unprefixed global function IS reported, and the real files
+		pass. Enforcement is live, with no suppression anywhere.
 		========================================================================
 	-->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
 		<include-pattern>autowash-manager.php</include-pattern>
 		<include-pattern>uninstall.php</include-pattern>
 		<properties>
+			<!-- Matching is case-insensitive: this covers both awm_ and AWM_. -->
 			<property name="prefixes" type="array">
-				<element value="autowash"/>
-				<element value="AUTOWASH"/>
+				<element value="awm_"/>
 			</property>
 		</properties>
 	</rule>

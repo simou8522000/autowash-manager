@@ -10,7 +10,7 @@ namespace AutoWash\Manager\Infrastructure\Logging;
  * This runs on every record, unconditionally. The threat is not a malicious
  * developer but an ordinary one: passing an entire API response or request
  * payload into context is a natural debugging reflex, and that payload may
- * carry a bearer token or a card number. Once written to `autowash_logs`, it can be
+ * carry a bearer token or a card number. Once written to `awm_logs`, it can be
  * exported by an operator and emailed to support in plain text.
  *
  * Matching is on key name, case-insensitively and by substring, so `api_key`,

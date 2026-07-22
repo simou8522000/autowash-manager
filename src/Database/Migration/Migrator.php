@@ -34,13 +34,13 @@ use Throwable;
  */
 final class Migrator implements SchemaUpdaterInterface
 {
-    public const VERSION_OPTION = 'autowash_db_version';
-    public const FAILURE_OPTION = 'autowash_migration_failure';
+    public const VERSION_OPTION = 'awm_db_version';
+    public const FAILURE_OPTION = 'awm_migration_failure';
 
     /**
      * Deliberately an option rather than a transient. See acquireLock().
      */
-    private const LOCK_OPTION = 'autowash_migration_lock';
+    private const LOCK_OPTION = 'awm_migration_lock';
     private const LOCK_TTL    = 300;
 
     /**

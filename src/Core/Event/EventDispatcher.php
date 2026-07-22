@@ -16,7 +16,7 @@ use Throwable;
  *    the emitter. The originating use case has already committed, and a failing
  *    notification must not be reported to the user as a failed booking.
  *
- * 2. Every event is mirrored to a WordPress action named `autowash_{event_name}`,
+ * 2. Every event is mirrored to a WordPress action named `awm_{event_name}`,
  *    carrying the scalar payload rather than the event object. Third-party
  *    integrators get the idiom they already know, and we avoid making our
  *    internal object graph a backwards-compatibility commitment (ADR-010).
@@ -111,12 +111,12 @@ final class EventDispatcher implements EventDispatcherInterface
         }
 
         try {
-            do_action('autowash_' . $event->name(), $event->payload(), $event);
+            do_action('awm_' . $event->name(), $event->payload(), $event);
         } catch (Throwable $e) {
             $this->logger->error(
                 'Third-party listener on mirrored event action failed.',
                 [
-                    'action'    => 'autowash_' . $event->name(),
+                    'action'    => 'awm_' . $event->name(),
                     'exception' => $e::class,
                     'message'   => $e->getMessage(),
                 ]

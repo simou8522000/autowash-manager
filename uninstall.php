@@ -31,11 +31,11 @@ if (!defined('WP_UNINSTALL_PLUGIN')) {
  *
  * @return void
  */
-function autowash_uninstall_current_site(): void
+function awm_uninstall_current_site(): void
 {
     global $wpdb;
 
-    $settings = get_option('autowash_settings', []);
+    $settings = get_option('awm_settings', []);
 
     $shouldDelete = is_array($settings)
         && isset($settings['delete_data_on_uninstall'])
@@ -43,7 +43,7 @@ function autowash_uninstall_current_site(): void
 
     if (!$shouldDelete) {
         // Clear only ephemeral state; business data survives.
-        autowash_uninstall_clear_ephemeral();
+        awm_uninstall_clear_ephemeral();
 
         return;
     }
@@ -63,7 +63,7 @@ function autowash_uninstall_current_site(): void
     ];
 
     foreach ($tables as $table) {
-        $name = $wpdb->prefix . 'autowash_' . $table;
+        $name = $wpdb->prefix . 'awm_' . $table;
 
         // A table identifier cannot be a bound parameter in MySQL. The value is
         // built from $wpdb->prefix plus a hard-coded literal from the list above
@@ -74,20 +74,20 @@ function autowash_uninstall_current_site(): void
     }
 
     $options = [
-        'autowash_settings',
-        'autowash_version',
-        'autowash_db_version',
-        'autowash_activated_at',
-        'autowash_migration_failure',
-        'autowash_migration_lock',
+        'awm_settings',
+        'awm_version',
+        'awm_db_version',
+        'awm_activated_at',
+        'awm_migration_failure',
+        'awm_migration_lock',
     ];
 
     foreach ($options as $option) {
         delete_option($option);
     }
 
-    autowash_uninstall_remove_roles();
-    autowash_uninstall_clear_ephemeral();
+    awm_uninstall_remove_roles();
+    awm_uninstall_clear_ephemeral();
 }
 
 /**
@@ -95,7 +95,7 @@ function autowash_uninstall_current_site(): void
  *
  * @return void
  */
-function autowash_uninstall_clear_ephemeral(): void
+function awm_uninstall_clear_ephemeral(): void
 {
     global $wpdb;
 
@@ -104,12 +104,12 @@ function autowash_uninstall_clear_ephemeral(): void
             "DELETE FROM {$wpdb->options}
              WHERE option_name LIKE %s
                 OR option_name LIKE %s",
-            $wpdb->esc_like('_transient_autowash_') . '%',
-            $wpdb->esc_like('_transient_timeout_autowash_') . '%'
+            $wpdb->esc_like('_transient_awm_') . '%',
+            $wpdb->esc_like('_transient_timeout_awm_') . '%'
         )
     );
 
-    foreach (['autowash_prune_logs', 'autowash_retry_notifications'] as $hook) {
+    foreach (['awm_prune_logs', 'awm_retry_notifications'] as $hook) {
         wp_clear_scheduled_hook($hook);
     }
 }
@@ -119,21 +119,21 @@ function autowash_uninstall_clear_ephemeral(): void
  *
  * @return void
  */
-function autowash_uninstall_remove_roles(): void
+function awm_uninstall_remove_roles(): void
 {
     $capabilities = [
-        'autowash_manage_bookings',
-        'autowash_view_bookings',
-        'autowash_manage_customers',
-        'autowash_manage_vehicles',
-        'autowash_manage_catalog',
-        'autowash_manage_branches',
-        'autowash_view_reports',
-        'autowash_manage_settings',
+        'awm_manage_bookings',
+        'awm_view_bookings',
+        'awm_manage_customers',
+        'awm_manage_vehicles',
+        'awm_manage_catalog',
+        'awm_manage_branches',
+        'awm_view_reports',
+        'awm_manage_settings',
     ];
 
-    remove_role('autowash_manager');
-    remove_role('autowash_staff');
+    remove_role('awm_manager');
+    remove_role('awm_staff');
 
     $administrator = get_role('administrator');
 
@@ -153,10 +153,10 @@ function autowash_uninstall_remove_roles(): void
  *
  * @return void
  */
-function autowash_uninstall_run(): void
+function awm_uninstall_run(): void
 {
     if (!is_multisite()) {
-        autowash_uninstall_current_site();
+        awm_uninstall_current_site();
 
         return;
     }
@@ -167,11 +167,11 @@ function autowash_uninstall_run(): void
         switch_to_blog((int) $site_id);
 
         try {
-            autowash_uninstall_current_site();
+            awm_uninstall_current_site();
         } finally {
             restore_current_blog();
         }
     }
 }
 
-autowash_uninstall_run();
+awm_uninstall_run();

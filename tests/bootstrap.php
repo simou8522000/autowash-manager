@@ -35,12 +35,12 @@ if (!defined('ABSPATH')) {
     define('ABSPATH', dirname(__DIR__) . '/');
 }
 
-if (!defined('AUTOWASH_VERSION')) {
-    define('AUTOWASH_VERSION', '0.1.0');
+if (!defined('AWM_VERSION')) {
+    define('AWM_VERSION', '0.1.0');
 }
 
-if (!defined('AUTOWASH_PLUGIN_FILE')) {
-    define('AUTOWASH_PLUGIN_FILE', dirname(__DIR__) . '/autowash-manager.php');
+if (!defined('AWM_PLUGIN_FILE')) {
+    define('AWM_PLUGIN_FILE', dirname(__DIR__) . '/autowash-manager.php');
 }
 
 if (!function_exists('wp_json_encode')) {

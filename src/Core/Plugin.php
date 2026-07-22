@@ -73,7 +73,7 @@ final class Plugin
     {
         if (null === self::$instance) {
             self::$instance = new self(
-                '' !== $pluginFile ? $pluginFile : AUTOWASH_PLUGIN_FILE
+                '' !== $pluginFile ? $pluginFile : AWM_PLUGIN_FILE
             );
         }
 
@@ -112,7 +112,7 @@ final class Plugin
 
     public function version(): string
     {
-        return AUTOWASH_VERSION;
+        return AWM_VERSION;
     }
 
     /**
