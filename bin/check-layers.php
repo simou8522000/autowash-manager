@@ -64,6 +64,13 @@ const FORBIDDEN = [
     // Presentation talks to Application and receives DTOs. Reaching past it into
     // Infrastructure or Database bypasses every business rule.
     'Presentation' => ['Infrastructure', 'Database'],
+
+    // Core is the innermost shared layer and depends on nothing internal
+    // (ADR-014). It supplies contracts and plumbing that every other layer may
+    // use; it may not reach back out to any of them. The composition root
+    // (Plugin + providers) is exempt, because wiring an interface to its
+    // implementation necessarily means naming both.
+    'Core' => ['Domain', 'Application', 'Infrastructure', 'Database', 'Admin', 'Frontend', 'Rest'],
 ];
 
 /**
@@ -259,6 +266,7 @@ function checkImport(string $layer, string $import): ?string
         'Infrastructure' => 'Infrastructure implements Domain contracts and must not reach into presentation.',
         'Database' => 'Persistence mechanics must not depend on presentation or use cases.',
         'Presentation' => 'Presentation must call an Application service, not reach past it into persistence.',
+        'Core' => 'Core is the innermost layer and may depend on nothing internal. Declare a contract in Core and let the outer layer implement it.',
         default => 'Forbidden dependency (see ARCHITECTURE.md section 7).',
     };
 }

@@ -29,7 +29,12 @@ composer.lock.bak
 .env
 .env.*
 
-# Editors / OS
+# Editor, AI and agent metadata.
+# Tooling configuration is personal to a developer and must not enter the
+# project history.
+/.claude/
+/.cursor/
+/.aider*
 /.idea/
 /.vscode/
 *.sublime-*

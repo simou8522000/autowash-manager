@@ -7,7 +7,6 @@ namespace AutoWash\Manager\Core\Lifecycle;
 use AutoWash\Manager\Core\Hook\SubscriberInterface;
 use AutoWash\Manager\Core\Logging\LoggerInterface;
 use AutoWash\Manager\Core\Security\Capabilities;
-use AutoWash\Manager\Database\Migration\Migrator;
 
 /**
  * Detects and completes a version upgrade at runtime.
@@ -26,7 +25,7 @@ use AutoWash\Manager\Database\Migration\Migrator;
 final class Upgrader implements SubscriberInterface
 {
     public function __construct(
-        private readonly Migrator $migrator,
+        private readonly SchemaUpdaterInterface $schema,
         private readonly LoggerInterface $logger,
     ) {
     }
@@ -45,7 +44,7 @@ final class Upgrader implements SubscriberInterface
         $storedVersion = get_option(Activator::VERSION_OPTION, '0.0.0');
         $storedVersion = is_string($storedVersion) ? $storedVersion : '0.0.0';
 
-        $schemaOutdated = $this->migrator->hasPending();
+        $schemaOutdated = $this->schema->hasPending();
         $codeUpgraded   = version_compare($storedVersion, AWM_VERSION, '<');
 
         if (!$schemaOutdated && !$codeUpgraded) {
@@ -56,12 +55,12 @@ final class Upgrader implements SubscriberInterface
             $this->logger->info(
                 'Pending schema migrations detected outside activation; running now.',
                 [
-                    'from_db_version' => $this->migrator->currentVersion(),
+                    'from_db_version' => $this->schema->currentVersion(),
                     'plugin_version'  => AWM_VERSION,
                 ]
             );
 
-            $this->migrator->migrate();
+            $this->schema->migrate();
         }
 
         if ($codeUpgraded) {

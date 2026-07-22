@@ -6,6 +6,7 @@ namespace AutoWash\Manager\Core\Provider;
 
 use AutoWash\Manager\Core\Container\Container;
 use AutoWash\Manager\Core\Event\DeferringEventDispatcher;
+use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
 use AutoWash\Manager\Core\Lifecycle\Upgrader;
 use AutoWash\Manager\Core\Logging\LoggerInterface;
 use AutoWash\Manager\Database\Migration\MigrationRegistry;
@@ -47,6 +48,10 @@ final class DatabaseProvider extends AbstractServiceProvider
             )
         );
 
+        // Core lifecycle components depend on this contract, never on Migrator
+        // itself — Core may not import outer layers (ADR-014).
+        $container->alias(SchemaUpdaterInterface::class, Migrator::class);
+
         $container->singleton(
             TransactionManager::class,
             static fn (Container $c): TransactionManager => new TransactionManager(
@@ -59,7 +64,7 @@ final class DatabaseProvider extends AbstractServiceProvider
         $container->singleton(
             Upgrader::class,
             static fn (Container $c): Upgrader => new Upgrader(
-                $c->get(Migrator::class),
+                $c->get(SchemaUpdaterInterface::class),
                 $c->get(LoggerInterface::class)
             )
         );

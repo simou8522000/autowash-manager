@@ -6,7 +6,6 @@ namespace AutoWash\Manager\Core\Lifecycle;
 
 use AutoWash\Manager\Core\Plugin;
 use AutoWash\Manager\Core\Security\Capabilities;
-use AutoWash\Manager\Database\Migration\Migrator;
 
 /**
  * One-time setup performed when the plugin is activated.
@@ -66,9 +65,9 @@ final class Activator
         // resolve; activation can run before the normal boot sequence.
         $plugin->registerProviders();
 
-        /** @var Migrator $migrator */
-        $migrator = $container->get(Migrator::class);
-        $migrator->migrate();
+        /** @var SchemaUpdaterInterface $schema */
+        $schema = $container->get(SchemaUpdaterInterface::class);
+        $schema->migrate();
 
         Capabilities::install();
 

@@ -55,7 +55,8 @@ Rules of engagement:
 15. [Coding Standards](#15-coding-standards)
 16. [Performance Strategy](#16-performance-strategy)
 17. [Future Modules](#17-future-modules)
-18. [Decision Log](#18-decision-log)
+18. [Module Documentation Standard](#18-module-documentation-standard)
+19. [Decision Log](#19-decision-log)
 
 ---
 
@@ -825,6 +826,99 @@ specifies. ADR-013 simply keeps that day as far away as possible.
 
 ---
 
+### ADR-014 — The Core layer: role, boundaries and admission criteria
+
+**Status:** Accepted
+**Date:** 2026-07-23
+**Phase:** 1
+**Relates to:** [§7 Dependency Graph](#7-dependency-graph)
+
+**Decision**
+
+`Core` is the **innermost shared layer**. It supplies contracts and plumbing that
+every other layer may depend on, and it **depends on nothing internal**.
+
+Core imports from `Core` only. The composition root — `Core\Plugin` and
+`Core\Provider\*` — is the sole exemption, because binding an interface to its
+implementation necessarily means naming both. Confining that knowledge to the
+composition root is precisely what keeps every other file clean.
+
+**What belongs in Core**
+
+| Permitted | Examples |
+|---|---|
+| Dependency injection | `Container`, `ContainerInterface` |
+| Composition root | `Plugin`, service providers |
+| Framework plumbing | `HookLoader`, `SubscriberInterface` |
+| Event mechanism | `EventInterface`, dispatchers |
+| Cross-cutting **contracts** | `LoggerInterface`, `SchemaUpdaterInterface` |
+| Configuration access | `Config` |
+| Security primitives | `Capabilities` |
+| Lifecycle | `Activator`, `Deactivator`, `Upgrader` |
+
+**What is forbidden in Core**
+
+| Forbidden | Why |
+|---|---|
+| **Business logic of any kind** | Core is infrastructure. A booking rule in Core is a rule no domain test can reach. |
+| Entities, value objects, repositories, use cases | These are Domain and Application. |
+| HTML, templates, markup | Presentation. |
+| Direct SQL or persistence | Database and Infrastructure, reached through contracts. |
+| Imports from Domain, Application, Infrastructure, Database, Admin, Frontend, Rest | Would invert the dependency graph. |
+| HTTP clients, external SDK calls | Infrastructure. |
+
+**Admission criteria — the test for "does this belong in Core?"**
+
+A candidate must satisfy **all four**:
+
+1. **Framework-shaped, not business-shaped.** It would still make sense in a
+   plugin that had nothing to do with car washes.
+2. **Depended upon by two or more layers.** A helper used only by Application
+   belongs in Application.
+3. **Contract, or mechanism — never policy.** Core may define *how* logging
+   works; it may not decide *what* is worth logging about a booking.
+4. **Nameable without a business noun.** If the class name needs the word
+   Booking, Customer, Vehicle, Branch or Wash, it is not Core.
+
+**Reason**
+
+This ADR was written in response to a hole found by implementing §7 as
+executable code. The layer checker carried no rules for Core, so
+`Core\Lifecycle\Upgrader` importing `Database\Migration\Migrator` passed silently
+— a Core→Database dependency that inverted the graph.
+
+The correction is ordinary Dependency Inversion:
+[`SchemaUpdaterInterface`](src/Core/Lifecycle/SchemaUpdaterInterface.php) is
+declared in Core, implemented by `Migrator` in Database, and connected by
+`DatabaseProvider`. Core now imports nothing outward, and
+`bin/check-layers.php` enforces it.
+
+The deeper reason is the failure mode this prevents. **"Core" is the most
+common junk-drawer namespace in commercial codebases.** It has no obvious
+boundary, every developer under deadline can construct an argument that their
+class is "shared plumbing," and after two years it holds a third of the project
+with no coherent responsibility and no test strategy. The four admission
+criteria exist so that the question has an answer that does not depend on who is
+asking or how close the deadline is.
+
+**Alternatives considered**
+
+| Alternative | Why rejected |
+|---|---|
+| Leave Core unconstrained | The status quo that produced the hole. Guarantees Core becomes a junk drawer. |
+| Extract `Lifecycle` into a separate Composition layer | Defensible, and honest about lifecycle being composition. Rejected as premature: it adds a top-level layer to solve a problem one small interface solves. Revisit if lifecycle grows substantially. |
+| Exempt `Core/Lifecycle` from the checker alongside providers | Widens the exemption instead of fixing the dependency — the hole with paperwork. |
+
+**Trade-offs**
+
+- One extra interface, and one extra indirection between `Upgrader` and
+  `Migrator`.
+- New contracts in Core require a judgement call against the admission criteria.
+  That judgement is the point; the criteria make it reviewable rather than
+  arbitrary.
+
+---
+
 ## 5. Folder Structure
 
 Entries marked **[P1]** exist as of Phase 1. Unmarked entries are planned.
@@ -1033,6 +1127,8 @@ This convention is binding.
 | Presentation → Domain entities directly | Presentation receives DTOs. Leaking entities into templates couples markup to the model and makes refactoring the model a breaking change. |
 | Presentation → Infrastructure | Bypasses all business rules. |
 | Infrastructure → Presentation | Nonsensical inversion; indicates markup has leaked into a repository. |
+| **Core → any other layer** | Core is the innermost shared layer ([ADR-014](#adr-014--the-core-layer-role-boundaries-and-admission-criteria)). Declare a contract in Core and let the outer layer implement it. Composition root exempt. |
+| **Core → business logic of any kind** | Core is framework plumbing. A business rule there is a rule no domain test can reach. |
 | Any layer → `$_GET` / `$_POST` outside request handlers | Untrusted input must be sanitized once, at a single controlled boundary. |
 
 ### Enforcement
@@ -1705,7 +1801,69 @@ be treated as a finding.
 
 ---
 
-## 18. Decision Log
+## 18. Module Documentation Standard
+
+**Effective from Phase 2.** Every new module ships with documentation, and the
+documentation is part of the deliverable — a module without it is not complete
+and is not reviewable.
+
+Module documentation lives in `docs/modules/{module}.md` and is linked from this
+document. ARCHITECTURE.md remains the architectural source of truth; module docs
+describe how one module realises it.
+
+### Required sections
+
+Every module document must contain all six. "Not applicable" is an acceptable
+entry, but the heading stays so its absence is a visible decision rather than an
+oversight.
+
+**1. Architecture explanation**
+What the module is responsible for, and — as importantly — what it is *not*.
+Which layers it occupies, which contracts it defines, which it implements. Any
+deviation from the general patterns in this document, with justification.
+
+**2. Sequence diagram (if applicable)**
+Required for any flow crossing three or more classes, and for anything involving
+a transaction, an external call, or event dispatch. Mermaid `sequenceDiagram`,
+inline. Booking creation will need one; a value object will not.
+
+**3. Entity relationship explanation**
+Entities and value objects owned by the module. Cardinality, ownership, and
+aggregate boundaries — which entity is the root, and which objects may only be
+modified through it. Mermaid `erDiagram` where more than two entities relate.
+Every foreign key documented with its ownership and deletion semantics.
+
+**4. Data flow explanation**
+How data enters the module (shortcode, REST, admin form, event), how it is
+validated, where it is transformed, where it is persisted, and what leaves.
+Explicit about the DTO boundary: entities must never reach Presentation.
+
+**5. Testing strategy**
+What is unit-tested without WordPress, what requires integration tests, and
+what is deliberately not tested — with reasons. Named edge cases that must be
+covered. For anything touching money, time, or booking state, this section is
+mandatory and specific.
+
+**6. Future extension points**
+Where the module is designed to be extended: hooks fired, events emitted,
+interfaces intended for further implementation, and settings anticipated. Also
+what is deliberately closed, and why. This section is what prevents a later
+feature becoming a refactor.
+
+### Rules
+
+- Documentation is written **with** the code, not afterwards. A phase that ships
+  code without its module docs is incomplete.
+- Every domain event introduced must also be added to [§11](#11-domain-events)
+  with its dispatcher and every listener.
+- Every architectural decision made while building a module becomes an ADR here
+  before the phase closes.
+- When code and documentation disagree, that is a defect in one of them and is
+  resolved before review, not noted for later.
+
+---
+
+## 19. Decision Log
 
 ### Phase 0 — Architecture proposal (2026-07-22)
 
@@ -1805,10 +1963,46 @@ be treated as a finding.
 - Whether the wash-service catalogue should be a CPT rather than a custom table
   ([ADR-001](#adr-001--custom-database-tables-instead-of-custom-post-types)
   alternatives) — deferred to Phase 2, low cost to revisit at that point.
-- **Verification debt:** the Phase 1 code has not been executed. No PHP, Composer
-  or Node runtime is present on the development machine, so `composer install`,
-  PHPCS, PHPStan and PHPUnit have not run. CI will be the first real execution.
-  This must be resolved before Phase 2 is reviewed.
+
+---
+
+### Phase 1 — Review amendments (2026-07-23)
+
+Raised during Phase 1 review and resolved before acceptance.
+
+**New decisions**
+
+| ADR | Decision |
+|---|---|
+| ADR-014 | Core layer role, boundaries and admission criteria |
+
+**Code changes**
+
+- **Core→Database dependency eliminated.** `Activator` and `Upgrader` imported
+  `Database\Migration\Migrator` directly. `SchemaUpdaterInterface` is now
+  declared in `Core\Lifecycle`, implemented by `Migrator`, and connected by
+  `DatabaseProvider`. Core imports nothing outward.
+- **`bin/check-layers.php` now enforces the Core rule**, so the hole cannot
+  reopen silently. This was previously the one boundary the checker did not
+  cover.
+
+**Process changes**
+
+- **[§18 Module Documentation Standard](#18-module-documentation-standard)**
+  added. From Phase 2, every module ships six documented sections. Documentation
+  is part of the deliverable.
+- **`.claude/` and other editor/AI metadata are git-ignored.**
+
+**Verification debt — carried, explicitly**
+
+The Phase 1 code has still not been executed. This machine has no PHP, Composer
+or Node runtime, so `composer install`, `composer qa`, PHPCS, PHPStan and
+PHPUnit have not run.
+
+Product has accepted this temporarily on the condition that **the first
+environment capable of running PHP and Composer executes the full pipeline
+before Phase 2 is finalised.** That condition is recorded here as a release gate,
+not a preference.
 
 ---
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AutoWash\Manager\Database\Migration;
 
+use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
 use AutoWash\Manager\Core\Logging\LoggerInterface;
 use Throwable;
 
@@ -30,7 +31,7 @@ use Throwable;
  * implicit commit on DDL statements, so a wrapping transaction would provide
  * false assurance rather than real atomicity.
  */
-final class Migrator
+final class Migrator implements SchemaUpdaterInterface
 {
     public const VERSION_OPTION = 'awm_db_version';
     public const FAILURE_OPTION = 'awm_migration_failure';
