@@ -11,7 +11,7 @@ use AutoWash\Manager\Infrastructure\Logging\LogRecord;
  *
  * Registered only when WP_DEBUG is enabled. Its value is during development and
  * during a support session where the database log is itself unavailable — for
- * example when a migration has failed and `awm_logs` does not yet exist.
+ * example when a migration has failed and `autowash_logs` does not yet exist.
  */
 final class ErrorLogHandler implements HandlerInterface
 {

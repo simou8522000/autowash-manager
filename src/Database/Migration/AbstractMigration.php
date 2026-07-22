@@ -55,8 +55,14 @@ abstract class AbstractMigration implements MigrationInterface
      */
     protected function tableExists(string $table): bool
     {
-        $found = $this->wpdb->get_var(
-            $this->wpdb->prepare('SHOW TABLES LIKE %s', $this->wpdb->esc_like($table))
+        // Aliased to a local $wpdb so that WPCS recognises the prepare() call.
+        // The sniff detects the global variable name, not an injected instance,
+        // so `$this->wpdb->prepare()` is reported as unprepared SQL. The alias
+        // keeps the static check meaningful rather than suppressing it.
+        $wpdb = $this->wpdb;
+
+        $found = $wpdb->get_var(
+            $wpdb->prepare('SHOW TABLES LIKE %s', $wpdb->esc_like($table))
         );
 
         return is_string($found) && $found === $table;
@@ -67,27 +73,49 @@ abstract class AbstractMigration implements MigrationInterface
      *
      * Used to make column additions idempotent, so a migration interrupted by a
      * host timeout can be safely re-run.
+     *
+     * Queries information_schema rather than SHOW COLUMNS because the table name
+     * can then be a bound parameter. SHOW COLUMNS requires the identifier to be
+     * interpolated into the statement, which means a non-literal query string —
+     * the exact shape that hides SQL injection, and which static analysis
+     * correctly refuses to accept.
      */
     protected function columnExists(string $table, string $column): bool
     {
-        $found = $this->wpdb->get_var(
-            $this->wpdb->prepare(
-                sprintf('SHOW COLUMNS FROM `%s` LIKE %%s', str_replace('`', '', $table)),
-                $this->wpdb->esc_like($column)
+        $wpdb = $this->wpdb;
+
+        $found = $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT COLUMN_NAME FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = %s
+                   AND COLUMN_NAME = %s
+                 LIMIT 1',
+                $table,
+                $column
             )
         );
 
-        return is_string($found) && $found === $column;
+        return null !== $found;
     }
 
     /**
      * Whether an index exists on a table.
+     *
+     * information_schema for the same reason as columnExists().
      */
     protected function indexExists(string $table, string $index): bool
     {
-        $found = $this->wpdb->get_var(
-            $this->wpdb->prepare(
-                sprintf('SHOW INDEX FROM `%s` WHERE Key_name = %%s', str_replace('`', '', $table)),
+        $wpdb = $this->wpdb;
+
+        $found = $wpdb->get_var(
+            $wpdb->prepare(
+                'SELECT INDEX_NAME FROM information_schema.STATISTICS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = %s
+                   AND INDEX_NAME = %s
+                 LIMIT 1',
+                $table,
                 $index
             )
         );

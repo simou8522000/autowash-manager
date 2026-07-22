@@ -34,7 +34,12 @@ final class Container implements ContainerInterface
     /**
      * Factory closures keyed by service identifier.
      *
-     * @var array<string, \Closure(ContainerInterface): mixed>
+     * Typed against the concrete Container rather than ContainerInterface,
+     * because resolution passes `$this`. Declaring the parameter as the
+     * interface would be unsound: a closure accepting the narrower concrete type
+     * is not substitutable for one accepting the wider interface.
+     *
+     * @var array<string, \Closure(Container): mixed>
      */
     private array $bindings = [];
 
@@ -69,8 +74,8 @@ final class Container implements ContainerInterface
     /**
      * Registers a factory that produces a new instance on every resolution.
      *
-     * @param string                                 $id      Service identifier.
-     * @param \Closure(ContainerInterface): mixed    $factory Resolution closure.
+     * @param string                     $id      Service identifier.
+     * @param \Closure(Container): mixed $factory Resolution closure.
      */
     public function bind(string $id, \Closure $factory): void
     {
@@ -82,8 +87,8 @@ final class Container implements ContainerInterface
     /**
      * Registers a factory whose result is created once and reused thereafter.
      *
-     * @param string                              $id      Service identifier.
-     * @param \Closure(ContainerInterface): mixed $factory Resolution closure.
+     * @param string                     $id      Service identifier.
+     * @param \Closure(Container): mixed $factory Resolution closure.
      */
     public function singleton(string $id, \Closure $factory): void
     {

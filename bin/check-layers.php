@@ -266,7 +266,8 @@ function checkImport(string $layer, string $import): ?string
         'Infrastructure' => 'Infrastructure implements Domain contracts and must not reach into presentation.',
         'Database' => 'Persistence mechanics must not depend on presentation or use cases.',
         'Presentation' => 'Presentation must call an Application service, not reach past it into persistence.',
-        'Core' => 'Core is the innermost layer and may depend on nothing internal. Declare a contract in Core and let the outer layer implement it.',
+        'Core' => 'Core is the innermost layer and may depend on nothing internal. '
+            . 'Declare a contract in Core and let the outer layer implement it.',
         default => 'Forbidden dependency (see ARCHITECTURE.md section 7).',
     };
 }

@@ -24,9 +24,7 @@ parameters:
     bootstrapFiles:
         - tests/phpstan-constants.php
 
-    ignoreErrors:
-        # WordPress core is untyped in many places; the WordPress extension supplies
-        # stubs, but a small number of dynamic returns cannot be narrowed further.
-        -
-            message: '#^Cannot access offset .* on mixed\.$#'
-            path: src/Core/Config/Config.php
+    # No ignoreErrors. Every finding so far has had a real fix; suppressing them
+    # would have hidden a genuine unsound type in the container and two
+    # dynamically-built SQL statements. If an entry is ever added here it must
+    # carry a comment explaining why the code cannot be corrected instead.

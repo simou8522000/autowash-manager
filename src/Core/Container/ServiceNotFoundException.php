@@ -16,8 +16,8 @@ final class ServiceNotFoundException extends ContainerException
     {
         return new self(
             sprintf(
-                'No binding registered for service "%s". '
-                . 'Check that the relevant service provider is listed in %s and that its register() method binds this identifier.',
+                'No binding registered for service "%s". Check that the relevant service '
+                . 'provider is listed in %s and that its register() method binds this identifier.',
                 $id,
                 'AutoWash\Manager\Core\Plugin::PROVIDERS'
             )

@@ -1,0 +1,12 @@
+# Integration tests require a WordPress test installation and a live database.
+#
+# Empty as of Phase 1: the foundation is deliberately testable without
+# WordPress, so everything built so far is covered by the Unit suite.
+#
+# The first integration tests arrive in Phase 2 with the repositories, where
+# they are genuinely needed — repository behaviour against real MySQL (index
+# usage, transaction semantics, charset handling) cannot be verified with a
+# test double.
+#
+# This file exists so the directory is tracked and PHPUnit can resolve the
+# configured test suite.

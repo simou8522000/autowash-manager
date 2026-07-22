@@ -26,7 +26,7 @@ interface EventInterface
      * Stable machine name, used for the mirrored WordPress action.
      *
      * Convention: snake_case without the plugin prefix — the dispatcher adds it.
-     * For example 'booking_created' becomes the action 'awm_booking_created'.
+     * For example 'booking_created' becomes the action 'autowash_booking_created'.
      */
     public function name(): string;
 

@@ -6,6 +6,7 @@ namespace AutoWash\Manager\Core\Provider;
 
 use AutoWash\Manager\Admin\Notice\NoticeService;
 use AutoWash\Manager\Core\Container\Container;
+use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
 
 /**
  * Wires wp-admin services.
@@ -38,7 +39,9 @@ final class AdminProvider extends AbstractServiceProvider
     {
         $container->singleton(
             NoticeService::class,
-            static fn (): NoticeService => new NoticeService()
+            static fn (Container $c): NoticeService => new NoticeService(
+                $c->get(SchemaUpdaterInterface::class)
+            )
         );
     }
 

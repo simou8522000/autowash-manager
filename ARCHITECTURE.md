@@ -167,7 +167,7 @@ WordPress conventions wherever they do not actively harm the design:
 - All database access through `$wpdb->prepare()`.
 - All state-changing requests protected by nonces and capability checks.
 - All user-facing strings translatable, text domain `autowash-manager`.
-- All global-namespace identifiers prefixed (`awm_` / `AWM_`).
+- All global-namespace identifiers prefixed (`autowash_` / `AUTOWASH_`).
 - Uninstall genuinely removes plugin data when the operator opts in.
 - No modification of core tables. No direct `$_REQUEST` access outside the
   request-handling layer.
@@ -362,7 +362,7 @@ option open to swap in a third-party container later without touching consumers.
 
 Schema changes are expressed as numbered migration classes implementing
 `MigrationInterface`. A `Migrator` compares the schema version stored in the
-`awm_db_version` option against available migrations and applies pending ones in
+`autowash_db_version` option against available migrations and applies pending ones in
 order, inside a guard against concurrent execution. Migrations are forward-only;
 there are no `down()` methods.
 
@@ -602,7 +602,7 @@ PSR-12 is the formatting standard. WordPress Coding Standards is retained as a
 | File naming | **PSR-4** (`BookingService.php`) |
 | Class naming | **PSR-12** (`StudlyCase`) |
 | Internal method naming | **camelCase** |
-| Hooked callbacks / public API functions | **snake_case**, prefixed `awm_` |
+| Hooked callbacks / public API functions | **snake_case**, prefixed `autowash_` |
 | Escaping, sanitization, nonces, SQL preparation | **WPCS — enforced, non-negotiable** |
 | i18n / text domain | **WPCS — enforced** |
 | Global prefixing | **WPCS — enforced** |
@@ -650,7 +650,7 @@ Application services emit immutable domain event objects to an
 `EventDispatcherInterface`. Listeners subscribe by event class. Dispatch is
 synchronous and in-process by default, occurring **after** the database
 transaction commits. Each event is additionally mirrored to a WordPress action
-(`awm_booking_created`, etc.) to provide a stable third-party integration
+(`autowash_booking_created`, etc.) to provide a stable third-party integration
 surface.
 
 **Reason**
@@ -916,6 +916,77 @@ asking or how close the deadline is.
 - New contracts in Core require a judgement call against the admission criteria.
   That judgement is the point; the criteria make it reviewable rather than
   arbitrary.
+
+---
+
+### ADR-015 — `autowash` as the single global prefix
+
+**Status:** Accepted
+**Date:** 2026-07-23
+**Phase:** 1
+**Supersedes:** the `awm` / `AWM` prefix used throughout the first Phase 1 draft
+
+**Decision**
+
+One prefix, `autowash`, applied uniformly across every global identifier:
+
+| Surface | Form | Example |
+|---|---|---|
+| Global PHP constants | `AUTOWASH_` | `AUTOWASH_VERSION` |
+| Global PHP functions | `autowash_` | `autowash_bootstrap()` |
+| Database tables | `{wp_prefix}autowash_` | `wp_autowash_bookings` |
+| Options | `autowash_` | `autowash_db_version` |
+| Hooks | `autowash_` | `autowash_booking_created` |
+| Capabilities and roles | `autowash_` | `autowash_manage_bookings` |
+| Cron hooks | `autowash_` | `autowash_prune_logs` |
+| CSS classes | `autowash-` | `autowash-booking-form` |
+| Text domain | unchanged | `autowash-manager` |
+| PHP namespace | unchanged | `AutoWash\Manager\` |
+
+**Reason**
+
+WPCS enforces a **four-character minimum** on plugin prefixes. `awm` is three,
+so the sniff rejected it outright — and because it then recognised no prefix at
+all, a single configuration fact produced **74 of the 121 initial PHPCS
+errors**.
+
+The sniff is right, and the reason matters more than the rule. WordPress loads
+every active plugin into one process sharing one global namespace, one options
+table, one hook registry and one capability set. A three-letter prefix is a
+genuine collision risk across an ecosystem of ~60,000 plugins, and a collision
+in this class of identifier does not degrade gracefully: a duplicated constant is
+a fatal error, a duplicated option key is silent data corruption, and a
+duplicated capability is a security problem.
+
+The timing argument is the same one that drove ADR-008. Every one of these
+identifiers is **public API the moment a customer installs the plugin**. Hook
+names appear in customers' integration code. Option keys appear in their
+migration scripts. Table names appear in their reporting queries. Capabilities
+appear in their role-management plugins. Changing any of them after release
+means a data migration plus a breaking change for every integrator. Changing
+them today costs one search-and-replace across eighteen files and zero
+customers.
+
+A single prefix was chosen over splitting by surface — `AUTOWASH_` for PHP
+symbols where collisions are fatal, `awm_` for data where they are merely
+awkward. Two prefixes would satisfy the tooling equally, but every developer
+would then have to remember which applied where, and that is exactly the kind of
+arbitrary distinction that produces inconsistency under deadline.
+
+**Alternatives considered**
+
+| Alternative | Why rejected |
+|---|---|
+| Keep `awm`, disable `ShortPrefixPassed` | Suppresses the finding without addressing the collision risk, and disables prefix checking wholesale — the sniff cannot verify a prefix it has rejected. |
+| `awmgr` (5 characters) | Satisfies the tool and preserves the initialism, but reads as an abbreviation of an abbreviation. Poor ergonomics for something appearing in customer-facing hook names. |
+| Split prefixes by surface | Satisfies tooling; imposes a rule with no natural mnemonic. |
+
+**Trade-offs**
+
+- Longer identifiers. `wp_autowash_booking_items` is verbose, but table names are
+  written by developers and read by tooling, not typed repeatedly.
+- The rename is irreversible in practice once a customer installs, which is
+  precisely why it was done before any release.
 
 ---
 
@@ -1241,7 +1312,7 @@ diagnostic notice. This constraint applies to this one file only.
 Sequence:
 
 1. `defined('ABSPATH') || exit;`
-2. Define `AWM_VERSION`, `AWM_FILE`, `AWM_PATH`, `AWM_URL`.
+2. Define `AUTOWASH_VERSION`, `AUTOWASH_FILE`, `AUTOWASH_PATH`, `AUTOWASH_URL`.
 3. Guard PHP version (≥ 8.2). On failure: admin notice, self-deactivate, return.
 4. Guard WordPress version (≥ 6.4). Same failure handling.
 5. Guard `vendor/autoload.php` exists. On failure: developer-facing notice.
@@ -1261,7 +1332,7 @@ Runs once, via `register_activation_hook`:
 3. Run all pending migrations ([§10](#10-database-strategy)).
 4. Seed the default branch ([ADR-008](#adr-008--branch_id-present-in-the-schema-from-the-first-migration)).
 5. Register custom roles and capabilities.
-6. Store `awm_version`, `awm_db_version`, `awm_activated_at`.
+6. Store `autowash_version`, `autowash_db_version`, `autowash_activated_at`.
 7. Schedule cron events.
 8. Flush rewrite rules (once — never on `init`).
 
@@ -1269,7 +1340,7 @@ Activation is **idempotent**. Deactivate/reactivate must not duplicate data.
 
 ### 9.3 Migration
 
-Runs on activation **and** on `admin_init` when `awm_db_version` is behind the
+Runs on activation **and** on `admin_init` when `autowash_db_version` is behind the
 code's expected version — because plugin updates via FTP or a managed host do
 not necessarily fire the activation hook. Detail in [§10](#10-database-strategy).
 
@@ -1298,7 +1369,7 @@ catastrophic.
 
 ### 9.7 Uninstall
 
-`uninstall.php`, gated on an explicit operator setting (`awm_delete_data_on_uninstall`, default **off**):
+`uninstall.php`, gated on an explicit operator setting (`autowash_delete_data_on_uninstall`, default **off**):
 
 - **Off (default):** remove only transients and cron. Data survives, so a
   reinstall restores the business.
@@ -1324,12 +1395,12 @@ interface MigrationInterface {
 
 The `Migrator`:
 
-1. Reads `awm_db_version`.
+1. Reads `autowash_db_version`.
 2. Collects registered migrations, sorted by version.
 3. Filters to those greater than the stored version.
 4. Acquires a lock (transient + `GET_LOCK` where available) to prevent
    concurrent execution on multi-worker hosts.
-5. Applies each in order, updating `awm_db_version` **after each individual
+5. Applies each in order, updating `autowash_db_version` **after each individual
    migration** — so a failure part-way leaves a known, resumable state rather
    than an ambiguous one.
 6. Logs every applied migration.
@@ -1344,27 +1415,27 @@ Two distinct, independently-tracked versions:
 
 | Option | Meaning |
 |---|---|
-| `awm_version` | Plugin code version. |
-| `awm_db_version` | Schema version. Advances only when a migration ships. |
+| `autowash_version` | Plugin code version. |
+| `autowash_db_version` | Schema version. Advances only when a migration ships. |
 
 Keeping them separate means most releases require no migration at all, and the
 upgrade path is legible.
 
 ### 10.3 Table naming
 
-Pattern: `{$wpdb->prefix}awm_{plural_snake_case}`
+Pattern: `{$wpdb->prefix}autowash_{plural_snake_case}`
 
 | Table | Purpose |
 |---|---|
-| `{prefix}awm_branches` | Locations. Seeded with one default. |
-| `{prefix}awm_customers` | Customer records, optionally linked to `wp_users`. |
-| `{prefix}awm_vehicles` | Vehicles, belonging to a customer. |
-| `{prefix}awm_service_items` | Catalogue of wash services. |
-| `{prefix}awm_bookings` | Appointments (aggregate root). |
-| `{prefix}awm_booking_items` | Line items per booking. |
-| `{prefix}awm_settings` | Structured settings not suited to `wp_options`. |
-| `{prefix}awm_logs` | Structured application log. |
-| `{prefix}awm_event_log` | Domain event audit trail. |
+| `{prefix}autowash_branches` | Locations. Seeded with one default. |
+| `{prefix}autowash_customers` | Customer records, optionally linked to `wp_users`. |
+| `{prefix}autowash_vehicles` | Vehicles, belonging to a customer. |
+| `{prefix}autowash_service_items` | Catalogue of wash services. |
+| `{prefix}autowash_bookings` | Appointments (aggregate root). |
+| `{prefix}autowash_booking_items` | Line items per booking. |
+| `{prefix}autowash_settings` | Structured settings not suited to `wp_options`. |
+| `{prefix}autowash_logs` | Structured application log. |
+| `{prefix}autowash_event_log` | Domain event audit trail. |
 
 `$wpdb->prefix` (not `base_prefix`) is used so multisite installations receive
 per-site data by default.
@@ -1410,7 +1481,7 @@ saving transition silently shifts every future appointment by an hour.
   aggregation over the full transactional table.
 - The repository interface allows a different persistence implementation
   (external database, read replica) with no change to Application code.
-- `awm_logs` and `awm_event_log` are subject to scheduled retention pruning so
+- `autowash_logs` and `autowash_event_log` are subject to scheduled retention pruning so
   they cannot grow without bound.
 
 ### 10.7 Multi-branch support
@@ -1435,7 +1506,7 @@ safe path is also the easy path.
 - Events are **immutable** objects (readonly properties), named in the **past
   tense** — they record what happened, not what should happen.
 - Dispatched **after transaction commit** ([ADR-010](#adr-010--domain-events-with-a-synchronous-in-process-dispatcher)).
-- Each is mirrored to a WordPress action, `awm_{snake_case_event_name}`, for
+- Each is mirrored to a WordPress action, `autowash_{snake_case_event_name}`, for
   third-party integration.
 - Listeners must be **idempotent** and must not throw. A failing listener is
   logged; it never breaks the originating use case.
@@ -1480,7 +1551,7 @@ external service, without touching a single call site.
 
 | Handler | Destination | Use |
 |---|---|---|
-| `DatabaseHandler` | `awm_logs` | Default. Queryable from the admin diagnostics screen. |
+| `DatabaseHandler` | `autowash_logs` | Default. Queryable from the admin diagnostics screen. |
 | `FileHandler` | `wp-content/uploads/autowash-logs/` (`.htaccess`-protected, non-guessable filename) | High-volume or debug-level output. |
 | `WpDebugHandler` | `error_log()` | Active only when `WP_DEBUG` is on. |
 | `NullHandler` | — | Test environments. |
@@ -1609,9 +1680,9 @@ Security is layered; no single control is trusted alone.
 ### 14.4 Authorization
 
 - **Custom capabilities**, never bare `manage_options`:
-  `awm_manage_bookings`, `awm_view_reports`, `awm_manage_settings`,
-  `awm_manage_customers`, `awm_manage_branches`.
-- Roles: `awm_manager`, `awm_staff`, plus administrator grants.
+  `autowash_manage_bookings`, `autowash_view_reports`, `autowash_manage_settings`,
+  `autowash_manage_customers`, `autowash_manage_branches`.
+- Roles: `autowash_manager`, `autowash_staff`, plus administrator grants.
 - Capability checks in **every** admin handler and REST `permission_callback`.
 - Ownership verified for customer-facing actions: a customer may read their own
   booking and no one else's. This is checked in the Application layer, not the
@@ -1685,16 +1756,16 @@ PSR-12, with WPCS retained for security and i18n sniffs ([ADR-009](#adr-009--psr
 | Enum | `StudlyCase`, singular | `BookingStatus` |
 | Event | `StudlyCase`, **past tense** | `BookingConfirmed` |
 | Internal method | `camelCase`, verb-first | `findByCustomer()` |
-| Hooked callback / public API function | `snake_case`, prefixed | `awm_get_booking()` |
+| Hooked callback / public API function | `snake_case`, prefixed | `autowash_get_booking()` |
 | Property / variable | `camelCase` | `$scheduledAt` |
 | Class constant | `SCREAMING_SNAKE_CASE` | `DEFAULT_DURATION` |
-| Global constant | `AWM_` prefix | `AWM_VERSION` |
-| DB table | `{prefix}awm_` + plural snake | `wp_awm_bookings` |
+| Global constant | `AUTOWASH_` prefix | `AUTOWASH_VERSION` |
+| DB table | `{prefix}autowash_` + plural snake | `wp_autowash_bookings` |
 | DB column | `snake_case` | `scheduled_at` |
-| Option key | `awm_` + snake | `awm_db_version` |
-| Hook | `awm_` + snake | `awm_booking_created` |
+| Option key | `autowash_` + snake | `autowash_db_version` |
+| Hook | `autowash_` + snake | `autowash_booking_created` |
 | Text domain | fixed | `autowash-manager` |
-| CSS class | `awm-` + kebab | `awm-booking-form` |
+| CSS class | `autowash-` + kebab | `autowash-booking-form` |
 
 ### 15.4 Documentation
 
@@ -1941,8 +2012,8 @@ feature becoming a refactor.
 
 **Scope deliberately excluded from Phase 1**
 
-- **Business tables.** Migration 1.0.0 creates only `awm_logs` and
-  `awm_event_log`. Branches, customers, vehicles, catalogue and bookings arrive
+- **Business tables.** Migration 1.0.0 creates only `autowash_logs` and
+  `autowash_event_log`. Branches, customers, vehicles, catalogue and bookings arrive
   in Phase 2 with the entities that give their columns meaning. A shipped
   migration cannot be edited (ADR-004), so guessing at a schema before the domain
   model exists is a permanent commitment to a guess.
@@ -1951,7 +2022,7 @@ feature becoming a refactor.
 - **`AbstractRepository`.** Deferred to Phase 2. Designing a base class before its
   first two concrete subclasses exist is speculative generality.
 - **Settings table.** Phase 1 settings live in a single `wp_options` row via
-  `Core\Config\Config`. The `awm_settings` table arrives when structured,
+  `Core\Config\Config`. The `autowash_settings` table arrives when structured,
   queryable settings are actually needed.
 
 **Deprecated decisions**
@@ -1993,16 +2064,70 @@ Raised during Phase 1 review and resolved before acceptance.
   is part of the deliverable.
 - **`.claude/` and other editor/AI metadata are git-ignored.**
 
-**Verification debt — carried, explicitly**
+---
 
-The Phase 1 code has still not been executed. This machine has no PHP, Composer
-or Node runtime, so `composer install`, `composer qa`, PHPCS, PHPStan and
-PHPUnit have not run.
+### Phase 1 — Verification (2026-07-23)
 
-Product has accepted this temporarily on the condition that **the first
-environment capable of running PHP and Composer executes the full pipeline
-before Phase 2 is finalised.** That condition is recorded here as a release gate,
-not a preference.
+**Verification debt: RESOLVED.** PHP 8.2.31 and Composer 2.10.2 were installed on
+the development machine and the full pipeline executed.
+
+| Gate | Result |
+|---|---|
+| `composer install` | 36 packages, no conflicts |
+| `php bin/lint.php` | 53 files, no syntax errors |
+| `php bin/check-layers.php` | 36 files, no forbidden dependencies |
+| PHPCS (PSR-12 + WPCS security) | 0 errors, 0 warnings |
+| PHPStan level 8 | 0 errors, 0 suppressions |
+| PHPUnit | 45 tests, 66 assertions, all passing |
+| `composer qa` | **exit code 0** |
+
+**New decisions**
+
+| ADR | Decision |
+|---|---|
+| ADR-015 | `autowash` as the single global prefix, replacing `awm` |
+
+**Defects found by execution, and fixed**
+
+The pipeline found genuine faults, not just style noise. Recorded because each
+justifies the tooling that caught it:
+
+1. **`bin/check-layers.php` caught a real architecture violation on its first
+   run.** `Admin\Notice\NoticeService` (Presentation) imported
+   `Database\Migration\Migrator` to read its failure-option key. Fixed by adding
+   `SchemaFailure` and `SchemaUpdaterInterface::lastFailure()` in Core, so
+   presentation reports a schema failure without touching persistence.
+2. **Unsound container type.** `bind()` and `singleton()` documented their
+   factory as `Closure(ContainerInterface)` while resolution passes the concrete
+   `Container`. A closure accepting the narrower type is not substitutable for
+   one accepting the interface. Corrected rather than suppressed.
+3. **Two dynamically-built SQL statements.** `columnExists()` and `indexExists()`
+   used `sprintf()` to interpolate a table identifier into `SHOW COLUMNS` /
+   `SHOW INDEX`. Rewritten against `information_schema`, where the table name is
+   a bound parameter and the query string is a literal.
+4. **Non-existent sniff reference.** `WordPress.CodeAnalysis.EmptyPHPStatement`
+   moved to `Generic.` in WPCS 3.x, which made PHPCS abort rather than run — the
+   ruleset had never been exercised.
+5. **PHPCompatibility enum false positives.** Reports `$this` and `self` in enum
+   methods as invalid. Excluded by error code with justification; our minimum is
+   PHP 8.2 where both are valid.
+6. **Global scope leak in `uninstall.php`.** Loop variables at file scope.
+   Wrapped in a function.
+
+**Notes**
+
+- PHPStan printed an advisory that version 2.x is available (adds level 10, list
+  types, lower memory). Deliberately **not** upgraded: changing the analyser
+  mid-phase would mix tooling churn with foundation work. Worth scheduling
+  between phases.
+- `phpstan.neon.dist` carries **no `ignoreErrors` entries**. Every finding had a
+  real fix. Any future entry must document why the code cannot be corrected
+  instead.
+- `tests/Integration/` exists but is empty. The foundation is deliberately
+  testable without WordPress; the first integration tests arrive in Phase 2 with
+  the repositories, where real-MySQL behaviour cannot be verified with a double.
+
+**Phase 1 is verified and complete.**
 
 ---
 

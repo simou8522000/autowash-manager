@@ -24,39 +24,100 @@
 	<arg value="sp"/>
 
 	<!--
-		1. Formatting standard.
-		PSR-12 governs braces, indentation, line length, import ordering and
-		declaration style throughout the project.
+		========================================================================
+		1. FORMATTING — PSR-12, applied everywhere.
+		========================================================================
 	-->
 	<rule ref="PSR12">
 		<!--
-			The bootstrap file must parse on PHP 7.0 so that the version guard can
-			render an admin notice instead of triggering a parse error. It therefore
-			cannot declare strict types in the PSR-12 required position.
+			The bootstrap file must parse on PHP 7.0 so the version guard can render
+			an admin notice instead of a parse error. It therefore cannot declare
+			strict types in the position PSR-12 requires.
 		-->
 		<exclude-pattern>autowash-manager.php</exclude-pattern>
 	</rule>
 
 	<!--
-		2. Security ruleset (WPCS).
-		These sniffs catch real vulnerabilities and are non-negotiable. They are
-		the reason WPCS is retained at all.
+		Standalone scripts legitimately mix declarations with executable code —
+		that is what a script is. The sniff targets library files, where mixing
+		side effects with symbol definitions is a real problem.
 	-->
-	<rule ref="WordPress.Security.EscapeOutput"/>
-	<rule ref="WordPress.Security.ValidatedSanitizedInput"/>
-	<rule ref="WordPress.Security.NonceVerification"/>
+	<rule ref="PSR1.Files.SideEffects.FoundWithSymbols">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/bootstrap.php</exclude-pattern>
+		<exclude-pattern>tests/phpstan-constants.php</exclude-pattern>
+		<exclude-pattern>uninstall.php</exclude-pattern>
+	</rule>
+
+	<rule ref="PSR12.Files.FileHeader">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/phpstan-constants.php</exclude-pattern>
+		<exclude-pattern>uninstall.php</exclude-pattern>
+	</rule>
+
+	<rule ref="Generic.Files.LineLength">
+		<properties>
+			<property name="lineLimit" value="120"/>
+			<property name="absoluteLineLimit" value="0"/>
+		</properties>
+	</rule>
+
+	<!--
+		========================================================================
+		2. SECURITY — WPCS. The reason WPCS is retained at all.
+
+		Scoped to code that actually runs inside WordPress. bin/ holds developer
+		tooling that never loads in a WordPress request, and tests/ runs under
+		PHPUnit with WordPress unloaded; applying runtime security sniffs there
+		produces noise that trains reviewers to ignore the report.
+		========================================================================
+	-->
+	<rule ref="WordPress.Security.EscapeOutput">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
+		<!--
+			Exception messages are not output. They are caught, logged and, where
+			an operator needs to see them, escaped at the point of rendering
+			(see Admin\Notice\NoticeService). Escaping them at throw site would
+			put HTML entities into log files.
+		-->
+		<exclude name="WordPress.Security.EscapeOutput.ExceptionNotEscaped"/>
+	</rule>
+
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
+	<rule ref="WordPress.Security.NonceVerification">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
 	<rule ref="WordPress.Security.SafeRedirect"/>
 	<rule ref="WordPress.Security.PluginMenuSlug"/>
-	<rule ref="WordPress.DB.PreparedSQL"/>
-	<rule ref="WordPress.DB.PreparedSQLPlaceholders"/>
+
+	<rule ref="WordPress.DB.PreparedSQL">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
+	<rule ref="WordPress.DB.PreparedSQLPlaceholders">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
+	</rule>
+
 	<rule ref="WordPress.DB.RestrictedFunctions"/>
 	<rule ref="WordPress.DB.RestrictedClasses"/>
 
 	<!--
-		3. Internationalisation.
-		Every user-facing string must be translatable and bound to our text domain.
+		========================================================================
+		3. INTERNATIONALISATION
+		========================================================================
 	-->
 	<rule ref="WordPress.WP.I18n">
+		<exclude-pattern>bin/*</exclude-pattern>
+		<exclude-pattern>tests/*</exclude-pattern>
 		<properties>
 			<property name="text_domain" type="array">
 				<element value="autowash-manager"/>
@@ -65,66 +126,99 @@
 	</rule>
 
 	<!--
-		4. Correctness and global-scope hygiene.
+		========================================================================
+		4. CORRECTNESS AND GLOBAL-SCOPE HYGIENE
+		========================================================================
 	-->
 	<rule ref="WordPress.WP.DeprecatedFunctions"/>
 	<rule ref="WordPress.WP.DeprecatedParameters"/>
 	<rule ref="WordPress.WP.EnqueuedResourceParameters"/>
-	<rule ref="WordPress.WP.GlobalVariablesOverride"/>
-	<rule ref="WordPress.PHP.NoSilencedErrors"/>
-	<rule ref="WordPress.PHP.DevelopmentFunctions"/>
-	<rule ref="WordPress.CodeAnalysis.AssignmentInTernaryCondition"/>
-	<rule ref="WordPress.CodeAnalysis.EmptyPHPStatement"/>
 
 	<!--
-		5. Global namespace prefixing.
-		Only applies to code that actually reaches the global namespace; all
-		namespaced classes are inherently safe.
+		Guards against clobbering a WordPress global such as $post or $files.
+		bin/ and tests/ never execute inside a WordPress request, so a local
+		variable there cannot collide with anything.
+	-->
+	<rule ref="WordPress.WP.GlobalVariablesOverride">
+		<exclude-pattern>tests/*</exclude-pattern>
+		<exclude-pattern>bin/*</exclude-pattern>
+	</rule>
+
+	<rule ref="WordPress.PHP.NoSilencedErrors"/>
+
+	<rule ref="WordPress.PHP.DevelopmentFunctions">
+		<exclude-pattern>bin/*</exclude-pattern>
+	</rule>
+
+	<rule ref="WordPress.CodeAnalysis.AssignmentInTernaryCondition"/>
+	<rule ref="WordPress.CodeAnalysis.EscapedNotTranslated"/>
+	<!-- Lives under Generic, not WordPress, in WPCS 3.x. -->
+	<rule ref="Generic.CodeAnalysis.EmptyPHPStatement"/>
+
+	<!--
+		========================================================================
+		5. GLOBAL NAMESPACE PREFIXING
+
+		Applies only to code that actually reaches the WordPress global namespace:
+		the bootstrap and the uninstaller. Everything in src/ is namespaced and
+		therefore inherently collision-safe, and bin/ and tests/ never load inside
+		WordPress.
+
+		NOTE: WPCS requires a prefix of at least four characters. See ADR-015.
+		========================================================================
 	-->
 	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<include-pattern>autowash-manager.php</include-pattern>
+		<include-pattern>uninstall.php</include-pattern>
 		<properties>
 			<property name="prefixes" type="array">
-				<element value="awm"/>
-				<element value="AWM"/>
-				<element value="AutoWash\Manager"/>
+				<element value="autowash"/>
+				<element value="AUTOWASH"/>
 			</property>
 		</properties>
 	</rule>
 
 	<!--
-		6. Deliberately NOT enabled — these conflict with PSR-12 and PSR-4.
-		Recorded here so the omission reads as a decision rather than an oversight.
+		========================================================================
+		6. DELIBERATELY NOT ENABLED
+
+		Recorded so the omissions read as decisions rather than oversights.
 
 		WordPress.Files.FileName
-			Requires class-booking-service.php. Incompatible with PSR-4 autoloading,
-			which is a hard requirement (ADR-002).
+			Requires class-booking-service.php. Incompatible with PSR-4
+			autoloading, which is a hard requirement (ADR-002).
 
 		WordPress.NamingConventions.ValidFunctionName
-			Requires snake_case methods. We use camelCase for internal methods and
-			snake_case only for hooked callbacks and public API functions (ADR-009).
+			Requires snake_case methods. We use camelCase internally and
+			snake_case only for hooked callbacks and public API (ADR-009).
 
 		WordPress.NamingConventions.ValidVariableName
 			Requires snake_case properties; PSR-12 convention is camelCase.
 
-		WordPress.PHP.YodaConditions / Generic.WhiteSpace.*
-			Purely cosmetic and directly contradicted by PSR-12.
-
-		WordPress.Arrays.*
-			Alignment rules that conflict with PSR-12 spacing.
+		WordPress.PHP.YodaConditions, WordPress.Arrays.*, Generic.WhiteSpace.*
+			Cosmetic, and directly contradicted by PSR-12.
+		========================================================================
 	-->
 
-	<!--
-		PHP version compatibility. Mirrors the minimum enforced by the bootstrap guard.
-	-->
 	<config name="testVersion" value="8.2-"/>
-	<rule ref="PHPCompatibilityWP"/>
 
-	<!--
-		Test fixtures are exempt from the output-escaping sniff: assertions on raw
-		values are not rendered output.
-	-->
-	<rule ref="WordPress.Security.EscapeOutput">
+	<rule ref="PHPCompatibilityWP">
+		<!--
+			bin/ scripts run under the developer's own CLI, not on a customer's
+			host, so the plugin's minimum-version constraint does not apply.
+		-->
+		<exclude-pattern>bin/*</exclude-pattern>
 		<exclude-pattern>tests/*</exclude-pattern>
+
+		<!--
+			PHPCompatibility does not model enum scope. Inside an enum method it
+			reports `$this` as "used in a plain function" and `self` as "outside
+			class scope", both of which are valid PHP 8.1+. Enums are a deliberate
+			choice for fixed sets (ARCHITECTURE.md §15.1) and our minimum is 8.2,
+			so these two codes are false positives here.
+		-->
+		<exclude name="PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext"/>
+		<exclude name="PHPCompatibility.FunctionDeclarations.NewParamTypeDeclarations.SelfOutsideClassScopeFound"/>
 	</rule>
 
 </ruleset>

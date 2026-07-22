@@ -45,7 +45,7 @@ final class Upgrader implements SubscriberInterface
         $storedVersion = is_string($storedVersion) ? $storedVersion : '0.0.0';
 
         $schemaOutdated = $this->schema->hasPending();
-        $codeUpgraded   = version_compare($storedVersion, AWM_VERSION, '<');
+        $codeUpgraded   = version_compare($storedVersion, AUTOWASH_VERSION, '<');
 
         if (!$schemaOutdated && !$codeUpgraded) {
             return;
@@ -56,7 +56,7 @@ final class Upgrader implements SubscriberInterface
                 'Pending schema migrations detected outside activation; running now.',
                 [
                     'from_db_version' => $this->schema->currentVersion(),
-                    'plugin_version'  => AWM_VERSION,
+                    'plugin_version'  => AUTOWASH_VERSION,
                 ]
             );
 
@@ -68,11 +68,11 @@ final class Upgrader implements SubscriberInterface
             // idempotent and keeps existing roles current.
             Capabilities::install();
 
-            update_option(Activator::VERSION_OPTION, AWM_VERSION, true);
+            update_option(Activator::VERSION_OPTION, AUTOWASH_VERSION, true);
 
             $this->logger->info(
                 'Plugin upgraded.',
-                ['from' => $storedVersion, 'to' => AWM_VERSION]
+                ['from' => $storedVersion, 'to' => AUTOWASH_VERSION]
             );
         }
     }

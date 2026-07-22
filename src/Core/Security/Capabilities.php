@@ -20,17 +20,17 @@ namespace AutoWash\Manager\Core\Security;
  */
 final class Capabilities
 {
-    public const MANAGE_BOOKINGS  = 'awm_manage_bookings';
-    public const VIEW_BOOKINGS    = 'awm_view_bookings';
-    public const MANAGE_CUSTOMERS = 'awm_manage_customers';
-    public const MANAGE_VEHICLES  = 'awm_manage_vehicles';
-    public const MANAGE_CATALOG   = 'awm_manage_catalog';
-    public const MANAGE_BRANCHES  = 'awm_manage_branches';
-    public const VIEW_REPORTS     = 'awm_view_reports';
-    public const MANAGE_SETTINGS  = 'awm_manage_settings';
+    public const MANAGE_BOOKINGS  = 'autowash_manage_bookings';
+    public const VIEW_BOOKINGS    = 'autowash_view_bookings';
+    public const MANAGE_CUSTOMERS = 'autowash_manage_customers';
+    public const MANAGE_VEHICLES  = 'autowash_manage_vehicles';
+    public const MANAGE_CATALOG   = 'autowash_manage_catalog';
+    public const MANAGE_BRANCHES  = 'autowash_manage_branches';
+    public const VIEW_REPORTS     = 'autowash_view_reports';
+    public const MANAGE_SETTINGS  = 'autowash_manage_settings';
 
-    public const ROLE_MANAGER = 'awm_manager';
-    public const ROLE_STAFF   = 'awm_staff';
+    public const ROLE_MANAGER = 'autowash_manager';
+    public const ROLE_STAFF   = 'autowash_staff';
 
     /**
      * Every capability the plugin defines.

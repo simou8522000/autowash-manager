@@ -44,4 +44,12 @@ interface SchemaUpdaterInterface
      * The schema version currently recorded for this installation.
      */
     public function currentVersion(): string;
+
+    /**
+     * The last recorded migration failure, or null when the schema is healthy.
+     *
+     * Exposed here so that admin notices can report a failure without importing
+     * from the Database layer.
+     */
+    public function lastFailure(): ?SchemaFailure;
 }

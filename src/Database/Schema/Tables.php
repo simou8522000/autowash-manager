@@ -19,7 +19,7 @@ namespace AutoWash\Manager\Database\Schema;
 final class Tables
 {
     /**
-     * Table name fragments, without the WordPress prefix or the `awm_` marker.
+     * Table name fragments, without the WordPress prefix or the `autowash_` marker.
      */
     public const BRANCHES      = 'branches';
     public const CUSTOMERS     = 'customers';
@@ -34,7 +34,7 @@ final class Tables
     /**
      * Namespace marker inserted between the WordPress prefix and the table name.
      */
-    private const MARKER = 'awm_';
+    private const MARKER = 'autowash_';
 
     /**
      * Resolves a fully-prefixed table name.

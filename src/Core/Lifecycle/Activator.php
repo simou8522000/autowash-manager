@@ -16,8 +16,8 @@ use AutoWash\Manager\Core\Security\Capabilities;
  */
 final class Activator
 {
-    public const VERSION_OPTION      = 'awm_version';
-    public const ACTIVATED_AT_OPTION = 'awm_activated_at';
+    public const VERSION_OPTION      = 'autowash_version';
+    public const ACTIVATED_AT_OPTION = 'autowash_activated_at';
 
     /**
      * @param bool $networkWide Whether activation is network-wide on multisite.
@@ -71,7 +71,7 @@ final class Activator
 
         Capabilities::install();
 
-        update_option(self::VERSION_OPTION, AWM_VERSION, true);
+        update_option(self::VERSION_OPTION, AUTOWASH_VERSION, true);
 
         if (false === get_option(self::ACTIVATED_AT_OPTION)) {
             add_option(self::ACTIVATED_AT_OPTION, time(), '', false);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AutoWash\Manager\Database\Migration;
 
+use AutoWash\Manager\Core\Lifecycle\SchemaFailure;
 use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
 use AutoWash\Manager\Core\Logging\LoggerInterface;
 use Throwable;
@@ -33,13 +34,13 @@ use Throwable;
  */
 final class Migrator implements SchemaUpdaterInterface
 {
-    public const VERSION_OPTION = 'awm_db_version';
-    public const FAILURE_OPTION = 'awm_migration_failure';
+    public const VERSION_OPTION = 'autowash_db_version';
+    public const FAILURE_OPTION = 'autowash_migration_failure';
 
     /**
      * Deliberately an option rather than a transient. See acquireLock().
      */
-    private const LOCK_OPTION = 'awm_migration_lock';
+    private const LOCK_OPTION = 'autowash_migration_lock';
     private const LOCK_TTL    = 300;
 
     /**
@@ -82,6 +83,11 @@ final class Migrator implements SchemaUpdaterInterface
         $stored = get_option(self::VERSION_OPTION, '0.0.0');
 
         return is_string($stored) && '' !== $stored ? $stored : '0.0.0';
+    }
+
+    public function lastFailure(): ?SchemaFailure
+    {
+        return SchemaFailure::fromStored(get_option(self::FAILURE_OPTION));
     }
 
     /**

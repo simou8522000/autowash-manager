@@ -7,7 +7,7 @@ namespace AutoWash\Manager\Core\Config;
 /**
  * Typed access to plugin settings.
  *
- * All settings live under a single `awm_settings` option rather than one option
+ * All settings live under a single `autowash_settings` option rather than one option
  * per setting. WordPress autoloads options on every request, so fifty separate
  * autoloaded options means fifty rows fetched on every page view of the site,
  * including pages that have nothing to do with this plugin. One option is one
@@ -23,7 +23,7 @@ namespace AutoWash\Manager\Core\Config;
  */
 final class Config
 {
-    public const OPTION_KEY = 'awm_settings';
+    public const OPTION_KEY = 'autowash_settings';
 
     /**
      * @var array<string, mixed>|null
@@ -95,6 +95,8 @@ final class Config
     }
 
     /**
+     * @param array<array-key, mixed> $default
+     *
      * @return array<array-key, mixed>
      */
     public function getArray(string $key, array $default = []): array

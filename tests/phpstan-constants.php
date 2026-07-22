@@ -12,10 +12,10 @@ declare(strict_types=1);
  * @package AutoWash\Manager
  */
 
-define('AWM_VERSION', '0.1.0');
-define('AWM_PLUGIN_FILE', __FILE__);
-define('AWM_PLUGIN_DIR', __DIR__ . '/');
-define('AWM_PLUGIN_URL', 'https://example.test/wp-content/plugins/autowash-manager/');
-define('AWM_PLUGIN_BASENAME', 'autowash-manager/autowash-manager.php');
-define('AWM_MIN_PHP', '8.2');
-define('AWM_MIN_WP', '6.4');
+define('AUTOWASH_VERSION', '0.1.0');
+define('AUTOWASH_PLUGIN_FILE', __FILE__);
+define('AUTOWASH_PLUGIN_DIR', __DIR__ . '/');
+define('AUTOWASH_PLUGIN_URL', 'https://example.test/wp-content/plugins/autowash-manager/');
+define('AUTOWASH_PLUGIN_BASENAME', 'autowash-manager/autowash-manager.php');
+define('AUTOWASH_MIN_PHP', '8.2');
+define('AUTOWASH_MIN_WP', '6.4');

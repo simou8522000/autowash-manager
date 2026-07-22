@@ -126,7 +126,13 @@ final class HookLoader
             );
         }
 
-        add_filter($hook, [$subscriber, $method], $priority, $argCount);
+        // method_exists() is verified immediately above, so this array is a valid
+        // callable. The annotation tells the analyser what it cannot infer from
+        // a dynamic method name.
+        /** @var callable(): mixed $callback */
+        $callback = [$subscriber, $method];
+
+        add_filter($hook, $callback, $priority, $argCount);
 
         $this->registered[] = [
             'hook'     => $hook,
