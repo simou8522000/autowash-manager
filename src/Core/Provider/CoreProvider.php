@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Provider;
+namespace AutoWashManager\Core\Provider;
 
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Event\DeferringEventDispatcher;
-use AutoWash\Manager\Core\Event\EventDispatcher;
-use AutoWash\Manager\Core\Event\EventDispatcherInterface;
-use AutoWash\Manager\Core\Hook\HookLoader;
-use AutoWash\Manager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Event\DeferringEventDispatcher;
+use AutoWashManager\Core\Event\EventDispatcher;
+use AutoWashManager\Core\Event\EventDispatcherInterface;
+use AutoWashManager\Core\Hook\HookLoader;
+use AutoWashManager\Core\Logging\LoggerInterface;
 
 /**
  * Wires the hook loader and the event dispatcher.

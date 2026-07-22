@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Database\Migration\Version;
+namespace AutoWashManager\Database\Migration\Version;
 
-use AutoWash\Manager\Database\Migration\AbstractMigration;
-use AutoWash\Manager\Database\Schema\Tables;
+use AutoWashManager\Database\Migration\AbstractMigration;
+use AutoWashManager\Database\Schema\Tables;
 
 /**
  * Migration 1.0.0 — creates the tables the foundation itself requires.

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Provider;
+namespace AutoWashManager\Core\Provider;
 
-use AutoWash\Manager\Core\Container\Container;
+use AutoWashManager\Core\Container\Container;
 
 /**
  * Contract for a module's container wiring.
@@ -23,7 +23,7 @@ use AutoWash\Manager\Core\Container\Container;
  * Without this split, provider declaration order would silently determine
  * correctness — a class of bug that is painful to diagnose and trivial to avoid.
  *
- * @see \AutoWash\Manager\Core\Plugin
+ * @see \AutoWashManager\Core\Plugin
  */
 interface ServiceProviderInterface
 {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Provider;
+namespace AutoWashManager\Core\Provider;
 
-use AutoWash\Manager\Admin\Notice\NoticeService;
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
+use AutoWashManager\Admin\Notice\NoticeService;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
 
 /**
  * Wires wp-admin services.

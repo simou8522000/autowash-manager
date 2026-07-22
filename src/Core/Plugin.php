@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core;
+namespace AutoWashManager\Core;
 
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Provider\AdminProvider;
-use AutoWash\Manager\Core\Provider\CoreProvider;
-use AutoWash\Manager\Core\Provider\DatabaseProvider;
-use AutoWash\Manager\Core\Provider\LoggingProvider;
-use AutoWash\Manager\Core\Provider\ServiceProviderInterface;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Provider\AdminProvider;
+use AutoWashManager\Core\Provider\CoreProvider;
+use AutoWashManager\Core\Provider\DatabaseProvider;
+use AutoWashManager\Core\Provider\LoggingProvider;
+use AutoWashManager\Core\Provider\ServiceProviderInterface;
 
 /**
  * Plugin composition root.

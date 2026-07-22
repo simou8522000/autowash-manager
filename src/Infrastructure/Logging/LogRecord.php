@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Infrastructure\Logging;
+namespace AutoWashManager\Infrastructure\Logging;
 
-use AutoWash\Manager\Core\Logging\LogLevel;
+use AutoWashManager\Core\Logging\LogLevel;
 use DateTimeImmutable;
 use DateTimeZone;
 

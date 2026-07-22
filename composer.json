@@ -17,12 +17,12 @@
     },
     "autoload": {
         "psr-4": {
-            "AutoWash\\Manager\\": "src/"
+            "AutoWashManager\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "AutoWash\\Manager\\Tests\\": "tests/"
+            "AutoWashManager\\Tests\\": "tests/"
         }
     },
     "config": {

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Infrastructure\Logging;
+namespace AutoWashManager\Infrastructure\Logging;
 
-use AutoWash\Manager\Core\Logging\LoggerInterface;
-use AutoWash\Manager\Core\Logging\LogLevel;
-use AutoWash\Manager\Infrastructure\Logging\Handler\HandlerInterface;
+use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Logging\LogLevel;
+use AutoWashManager\Infrastructure\Logging\Handler\HandlerInterface;
 use Throwable;
 
 /**

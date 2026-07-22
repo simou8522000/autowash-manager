@@ -2,7 +2,7 @@
 
 **Phase:** 2, Step 1
 **Status:** Implemented and verified
-**Namespace:** `AutoWash\Manager\Domain\Shared`, plus per-domain identifiers
+**Namespace:** `AutoWashManager\Domain\Shared`, plus per-domain identifiers
 **Governed by:** [ARCHITECTURE.md](../../ARCHITECTURE.md) §2.3, §10.5, §18
 
 ---

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Core\Container;
+namespace AutoWashManager\Tests\Unit\Core\Container;
 
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Container\ContainerException;
-use AutoWash\Manager\Core\Container\ServiceNotFoundException;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Container\ContainerException;
+use AutoWashManager\Core\Container\ServiceNotFoundException;
 use PHPUnit\Framework\TestCase;
 use stdClass;
 
 /**
- * @covers \AutoWash\Manager\Core\Container\Container
+ * @covers \AutoWashManager\Core\Container\Container
  */
 final class ContainerTest extends TestCase
 {

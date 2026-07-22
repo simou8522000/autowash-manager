@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Hook;
+namespace AutoWashManager\Core\Hook;
 
 use InvalidArgumentException;
 

@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Domain\Shared;
+namespace AutoWashManager\Domain\Shared;
 
-use AutoWash\Manager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 
 /**
  * A monetary amount, stored as an integer number of minor units.

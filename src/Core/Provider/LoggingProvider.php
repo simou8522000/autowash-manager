@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Provider;
+namespace AutoWashManager\Core\Provider;
 
-use AutoWash\Manager\Core\Config\Config;
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Logging\LoggerInterface;
-use AutoWash\Manager\Core\Logging\LogLevel;
-use AutoWash\Manager\Infrastructure\Logging\Handler\DatabaseHandler;
-use AutoWash\Manager\Infrastructure\Logging\Handler\ErrorLogHandler;
-use AutoWash\Manager\Infrastructure\Logging\Handler\HandlerInterface;
-use AutoWash\Manager\Infrastructure\Logging\Logger;
-use AutoWash\Manager\Infrastructure\Logging\SecretRedactor;
+use AutoWashManager\Core\Config\Config;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Logging\LogLevel;
+use AutoWashManager\Infrastructure\Logging\Handler\DatabaseHandler;
+use AutoWashManager\Infrastructure\Logging\Handler\ErrorLogHandler;
+use AutoWashManager\Infrastructure\Logging\Handler\HandlerInterface;
+use AutoWashManager\Infrastructure\Logging\Logger;
+use AutoWashManager\Infrastructure\Logging\SecretRedactor;
 use wpdb;
 
 /**

@@ -12,7 +12,7 @@ declare(strict_types=1);
  * Usage:  php bin/lint.php
  * Exit:   0 = clean, 1 = syntax errors found
  *
- * @package AutoWash\Manager
+ * @package AutoWashManager
  */
 
 $root = dirname(__DIR__);

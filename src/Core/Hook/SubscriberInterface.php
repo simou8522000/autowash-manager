@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Hook;
+namespace AutoWashManager\Core\Hook;
 
 /**
  * Contract for a class that responds to WordPress hooks.
@@ -36,7 +36,7 @@ namespace AutoWash\Manager\Core\Hook;
  *       ['onInitLate', 99],
  *   ]
  *
- * @see \AutoWash\Manager\Core\Hook\HookLoader
+ * @see \AutoWashManager\Core\Hook\HookLoader
  */
 interface SubscriberInterface
 {

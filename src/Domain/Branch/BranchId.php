@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Domain\Branch;
+namespace AutoWashManager\Domain\Branch;
 
-use AutoWash\Manager\Domain\Shared\AbstractId;
+use AutoWashManager\Domain\Shared\AbstractId;
 
 /**
  * Identifier for a branch (a physical car wash location).

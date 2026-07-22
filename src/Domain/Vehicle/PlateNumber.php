@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Domain\Vehicle;
+namespace AutoWashManager\Domain\Vehicle;
 
-use AutoWash\Manager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 
 /**
  * A vehicle registration plate.

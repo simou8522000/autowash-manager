@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Infrastructure\Logging\Handler;
+namespace AutoWashManager\Infrastructure\Logging\Handler;
 
-use AutoWash\Manager\Infrastructure\Logging\LogRecord;
+use AutoWashManager\Infrastructure\Logging\LogRecord;
 
 /**
  * Destination for log records.

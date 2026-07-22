@@ -2,24 +2,24 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Domain\Shared;
+namespace AutoWashManager\Tests\Unit\Domain\Shared;
 
-use AutoWash\Manager\Domain\Branch\BranchId;
-use AutoWash\Manager\Domain\Customer\CustomerId;
-use AutoWash\Manager\Domain\Shared\DateRange;
-use AutoWash\Manager\Domain\Shared\EmailAddress;
-use AutoWash\Manager\Domain\Shared\Exception\InvalidValueException;
-use AutoWash\Manager\Domain\Vehicle\PlateNumber;
-use AutoWash\Manager\Domain\Vehicle\VehicleId;
+use AutoWashManager\Domain\Branch\BranchId;
+use AutoWashManager\Domain\Customer\CustomerId;
+use AutoWashManager\Domain\Shared\DateRange;
+use AutoWashManager\Domain\Shared\EmailAddress;
+use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Vehicle\PlateNumber;
+use AutoWashManager\Domain\Vehicle\VehicleId;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \AutoWash\Manager\Domain\Shared\AbstractId
- * @covers \AutoWash\Manager\Domain\Shared\EmailAddress
- * @covers \AutoWash\Manager\Domain\Shared\DateRange
- * @covers \AutoWash\Manager\Domain\Vehicle\PlateNumber
+ * @covers \AutoWashManager\Domain\Shared\AbstractId
+ * @covers \AutoWashManager\Domain\Shared\EmailAddress
+ * @covers \AutoWashManager\Domain\Shared\DateRange
+ * @covers \AutoWashManager\Domain\Vehicle\PlateNumber
  */
 final class ValueObjectTest extends TestCase
 {

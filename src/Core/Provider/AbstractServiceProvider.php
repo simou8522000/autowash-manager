@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Provider;
+namespace AutoWashManager\Core\Provider;
 
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Hook\HookLoader;
-use AutoWash\Manager\Core\Hook\SubscriberInterface;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Hook\HookLoader;
+use AutoWashManager\Core\Hook\SubscriberInterface;
 
 /**
  * Convenience base for service providers.

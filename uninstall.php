@@ -16,7 +16,7 @@
  * request where the plugin is not loaded, so nothing from src/ can be assumed
  * available.
  *
- * @package AutoWash\Manager
+ * @package AutoWashManager
  */
 
 declare(strict_types=1);

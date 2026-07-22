@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Database\Migration;
+namespace AutoWashManager\Tests\Unit\Database\Migration;
 
-use AutoWash\Manager\Database\Migration\MigrationInterface;
-use AutoWash\Manager\Database\Migration\MigrationRegistry;
+use AutoWashManager\Database\Migration\MigrationInterface;
+use AutoWashManager\Database\Migration\MigrationRegistry;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -14,7 +14,7 @@ use PHPUnit\Framework\TestCase;
 // phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses
 
 /**
- * @covers \AutoWash\Manager\Database\Migration\MigrationRegistry
+ * @covers \AutoWashManager\Database\Migration\MigrationRegistry
  */
 final class MigrationRegistryTest extends TestCase
 {

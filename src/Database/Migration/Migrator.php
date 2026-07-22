@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Database\Migration;
+namespace AutoWashManager\Database\Migration;
 
-use AutoWash\Manager\Core\Lifecycle\SchemaFailure;
-use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
-use AutoWash\Manager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Lifecycle\SchemaFailure;
+use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
+use AutoWashManager\Core\Logging\LoggerInterface;
 use Throwable;
 
 /**

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Security;
+namespace AutoWashManager\Core\Security;
 
 /**
  * Custom capabilities and roles.

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Logging;
+namespace AutoWashManager\Core\Logging;
 
 /**
  * Logging contract.
@@ -24,7 +24,7 @@ namespace AutoWash\Manager\Core\Logging;
  * `$logger->info('Booking created', ['booking_id' => 42])` is filterable and
  * machine-readable; "Booking 42 created" is neither.
  *
- * @see \AutoWash\Manager\Infrastructure\Logging\Logger
+ * @see \AutoWashManager\Infrastructure\Logging\Logger
  */
 interface LoggerInterface
 {

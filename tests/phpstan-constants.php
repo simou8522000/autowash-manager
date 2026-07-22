@@ -9,7 +9,7 @@ declare(strict_types=1);
  * registered, so PHPStan cannot infer them from src/. Declaring them here gives
  * the analyser correct types without weakening any rule.
  *
- * @package AutoWash\Manager
+ * @package AutoWashManager
  */
 
 define('AWM_VERSION', '0.1.0');

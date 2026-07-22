@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Container;
+namespace AutoWashManager\Core\Container;
 
 /**
  * Dependency injection container contract.
@@ -17,7 +17,7 @@ namespace AutoWash\Manager\Core\Container;
  * at zero cost — the signatures match PSR-11 exactly, so adopting the real
  * interface later is a one-line change with no consumer impact.
  *
- * @see \AutoWash\Manager\Core\Container\Container
+ * @see \AutoWashManager\Core\Container\Container
  */
 interface ContainerInterface
 {

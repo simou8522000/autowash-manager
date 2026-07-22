@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Lifecycle;
+namespace AutoWashManager\Core\Lifecycle;
 
 use DateTimeImmutable;
 use DateTimeZone;

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Lifecycle;
+namespace AutoWashManager\Core\Lifecycle;
 
-use AutoWash\Manager\Core\Plugin;
-use AutoWash\Manager\Core\Security\Capabilities;
+use AutoWashManager\Core\Plugin;
+use AutoWashManager\Core\Security\Capabilities;
 
 /**
  * One-time setup performed when the plugin is activated.

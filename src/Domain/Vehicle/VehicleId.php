@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Domain\Vehicle;
+namespace AutoWashManager\Domain\Vehicle;
 
-use AutoWash\Manager\Domain\Shared\AbstractId;
+use AutoWashManager\Domain\Shared\AbstractId;
 
 /**
  * Identifier for a vehicle.

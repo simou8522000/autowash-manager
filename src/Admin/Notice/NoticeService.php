@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Admin\Notice;
+namespace AutoWashManager\Admin\Notice;
 
-use AutoWash\Manager\Core\Hook\SubscriberInterface;
-use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
-use AutoWash\Manager\Core\Security\Capabilities;
+use AutoWashManager\Core\Hook\SubscriberInterface;
+use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
+use AutoWashManager\Core\Security\Capabilities;
 
 /**
  * Renders operator-facing admin notices.

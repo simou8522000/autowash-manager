@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Domain\Shared\Exception;
+namespace AutoWashManager\Domain\Shared\Exception;
 
 use InvalidArgumentException;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Container;
+namespace AutoWashManager\Core\Container;
 
 use Throwable;
 

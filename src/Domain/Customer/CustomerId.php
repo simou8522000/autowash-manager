@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Domain\Customer;
+namespace AutoWashManager\Domain\Customer;
 
-use AutoWash\Manager\Domain\Shared\AbstractId;
+use AutoWashManager\Domain\Shared\AbstractId;
 
 /**
  * Identifier for a customer.

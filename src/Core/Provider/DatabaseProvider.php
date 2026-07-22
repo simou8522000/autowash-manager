@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Provider;
+namespace AutoWashManager\Core\Provider;
 
-use AutoWash\Manager\Core\Container\Container;
-use AutoWash\Manager\Core\Event\DeferringEventDispatcher;
-use AutoWash\Manager\Core\Lifecycle\SchemaUpdaterInterface;
-use AutoWash\Manager\Core\Lifecycle\Upgrader;
-use AutoWash\Manager\Core\Logging\LoggerInterface;
-use AutoWash\Manager\Database\Migration\MigrationRegistry;
-use AutoWash\Manager\Database\Migration\Migrator;
-use AutoWash\Manager\Database\Migration\Version\CreateInfrastructureTables;
-use AutoWash\Manager\Database\Transaction\TransactionManager;
+use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Event\DeferringEventDispatcher;
+use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
+use AutoWashManager\Core\Lifecycle\Upgrader;
+use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Database\Migration\MigrationRegistry;
+use AutoWashManager\Database\Migration\Migrator;
+use AutoWashManager\Database\Migration\Version\CreateInfrastructureTables;
+use AutoWashManager\Database\Transaction\TransactionManager;
 use wpdb;
 
 /**

@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Domain\Shared;
+namespace AutoWashManager\Tests\Unit\Domain\Shared;
 
-use AutoWash\Manager\Domain\Shared\Currency;
-use AutoWash\Manager\Domain\Shared\Exception\InvalidValueException;
-use AutoWash\Manager\Domain\Shared\Money;
+use AutoWashManager\Domain\Shared\Currency;
+use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Shared\Money;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \AutoWash\Manager\Domain\Shared\Money
- * @covers \AutoWash\Manager\Domain\Shared\Currency
+ * @covers \AutoWashManager\Domain\Shared\Money
+ * @covers \AutoWashManager\Domain\Shared\Currency
  */
 final class MoneyTest extends TestCase
 {

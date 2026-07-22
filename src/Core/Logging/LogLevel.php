@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Logging;
+namespace AutoWashManager\Core\Logging;
 
 /**
  * Severity levels, mirroring RFC 5424 and PSR-3.

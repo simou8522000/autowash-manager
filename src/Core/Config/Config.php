@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Config;
+namespace AutoWashManager\Core\Config;
 
 /**
  * Typed access to plugin settings.

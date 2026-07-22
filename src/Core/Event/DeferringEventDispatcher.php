@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Event;
+namespace AutoWashManager\Core\Event;
 
 /**
  * Decorator that buffers events while a database transaction is open.
@@ -21,7 +21,7 @@ namespace AutoWash\Manager\Core\Event;
  * Deferral is depth-counted so that nested transactions behave correctly: events
  * flush only when the outermost transaction commits.
  *
- * @see \AutoWash\Manager\Database\Transaction\TransactionManager
+ * @see \AutoWashManager\Database\Transaction\TransactionManager
  */
 final class DeferringEventDispatcher implements EventDispatcherInterface
 {

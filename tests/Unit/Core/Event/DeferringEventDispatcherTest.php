@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Core\Event;
+namespace AutoWashManager\Tests\Unit\Core\Event;
 
-use AutoWash\Manager\Core\Event\AbstractDomainEvent;
-use AutoWash\Manager\Core\Event\DeferringEventDispatcher;
-use AutoWash\Manager\Core\Event\EventDispatcherInterface;
-use AutoWash\Manager\Core\Event\EventInterface;
+use AutoWashManager\Core\Event\AbstractDomainEvent;
+use AutoWashManager\Core\Event\DeferringEventDispatcher;
+use AutoWashManager\Core\Event\EventDispatcherInterface;
+use AutoWashManager\Core\Event\EventInterface;
 use PHPUnit\Framework\TestCase;
 
 // The recording double and the test event are colocated with the only test
@@ -22,7 +22,7 @@ use PHPUnit\Framework\TestCase;
  * A customer holding a message about an appointment that does not exist is a
  * defect that cannot be undone once the message has been sent.
  *
- * @covers \AutoWash\Manager\Core\Event\DeferringEventDispatcher
+ * @covers \AutoWashManager\Core\Event\DeferringEventDispatcher
  */
 final class DeferringEventDispatcherTest extends TestCase
 {

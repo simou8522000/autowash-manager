@@ -13,7 +13,7 @@
  * knowledge is leaking somewhere it should not, and the correct fix is nearly
  * always to move the dependency behind an interface rather than to stub more.
  *
- * @package AutoWash\Manager
+ * @package AutoWashManager
  */
 
 declare(strict_types=1);

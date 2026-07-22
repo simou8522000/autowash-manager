@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Infrastructure\Logging;
+namespace AutoWashManager\Tests\Unit\Infrastructure\Logging;
 
-use AutoWash\Manager\Infrastructure\Logging\SecretRedactor;
+use AutoWashManager\Infrastructure\Logging\SecretRedactor;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
 /**
- * @covers \AutoWash\Manager\Infrastructure\Logging\SecretRedactor
+ * @covers \AutoWashManager\Infrastructure\Logging\SecretRedactor
  */
 final class SecretRedactorTest extends TestCase
 {

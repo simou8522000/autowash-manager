@@ -18,10 +18,10 @@ declare(strict_types=1);
  * Usage:  php bin/check-layers.php
  * Exit:   0 = clean, 1 = violations found
  *
- * @package AutoWash\Manager
+ * @package AutoWashManager
  */
 
-const ROOT_NAMESPACE = 'AutoWash\\Manager\\';
+const ROOT_NAMESPACE = 'AutoWashManager\\';
 
 /**
  * Layers, in the order they are matched. The first prefix that matches a file's

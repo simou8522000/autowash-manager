@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Event;
+namespace AutoWashManager\Core\Event;
 
 use DateTimeImmutable;
 

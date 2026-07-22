@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Tests\Unit\Domain\Shared;
+namespace AutoWashManager\Tests\Unit\Domain\Shared;
 
-use AutoWash\Manager\Domain\Shared\Exception\InvalidValueException;
-use AutoWash\Manager\Domain\Shared\PhoneNumber;
+use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Shared\PhoneNumber;
 use PHPUnit\Framework\TestCase;
 
 /**
- * @covers \AutoWash\Manager\Domain\Shared\PhoneNumber
+ * @covers \AutoWashManager\Domain\Shared\PhoneNumber
  */
 final class PhoneNumberTest extends TestCase
 {

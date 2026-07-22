@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Lifecycle;
+namespace AutoWashManager\Core\Lifecycle;
 
-use AutoWash\Manager\Core\Hook\SubscriberInterface;
-use AutoWash\Manager\Core\Logging\LoggerInterface;
-use AutoWash\Manager\Core\Security\Capabilities;
+use AutoWashManager\Core\Hook\SubscriberInterface;
+use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Security\Capabilities;
 
 /**
  * Detects and completes a version upgrade at runtime.

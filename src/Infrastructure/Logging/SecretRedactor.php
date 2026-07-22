@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Infrastructure\Logging;
+namespace AutoWashManager\Infrastructure\Logging;
 
 /**
  * Strips credentials and sensitive values from log context before storage.

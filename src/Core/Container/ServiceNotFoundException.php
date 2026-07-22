@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Container;
+namespace AutoWashManager\Core\Container;
 
 /**
  * Raised when no binding is registered for the requested identifier.
@@ -19,7 +19,7 @@ final class ServiceNotFoundException extends ContainerException
                 'No binding registered for service "%s". Check that the relevant service '
                 . 'provider is listed in %s and that its register() method binds this identifier.',
                 $id,
-                'AutoWash\Manager\Core\Plugin::PROVIDERS'
+                'AutoWashManager\Core\Plugin::PROVIDERS'
             )
         );
     }

@@ -279,7 +279,7 @@ other tools will attempt to display.
 **Decision**
 
 All plugin classes are autoloaded via Composer's PSR-4 generated classmap under
-the root namespace `AutoWash\Manager\` mapped to `src/`.
+the root namespace `AutoWashManager\` mapped to `src/`.
 
 **Reason**
 
@@ -409,7 +409,7 @@ which is honest about what actually protects the operator.
 **Decision**
 
 All third-party Composer dependencies shipped at runtime are namespace-prefixed
-into `AutoWash\Manager\Vendor\*` during the release build, using PHP-Scoper or
+into `AutoWashManager\Vendor\*` during the release build, using PHP-Scoper or
 Strauss. Development-only dependencies (PHPUnit, PHPCS, PHPStan) are excluded
 from the distributed artifact entirely.
 
@@ -944,7 +944,7 @@ One prefix, `autowash`, applied uniformly across every global identifier:
 | Cron hooks | `autowash_` | `autowash_prune_logs` |
 | CSS classes | `autowash-` | `autowash-booking-form` |
 | Text domain | unchanged | `autowash-manager` |
-| PHP namespace | unchanged | `AutoWash\Manager\` |
+| PHP namespace | unchanged | `AutoWashManager\` |
 
 **Reason**
 
@@ -1015,7 +1015,7 @@ Product-facing naming is unchanged.
 
 | Surface | Form | Example |
 |---|---|---|
-| PHP namespace | `AutoWash\Manager\` | `AutoWash\Manager\Domain\Booking` |
+| PHP namespace | `AutoWashManager\` | `AutoWashManager\Domain\Booking` |
 | Plugin slug | `autowash-manager` | `autowash-manager/autowash-manager.php` |
 | Text domain | `autowash-manager` | `__( 'text', 'autowash-manager' )` |
 | Global PHP constants | `AWM_` | `AWM_VERSION` |
@@ -1226,19 +1226,19 @@ the dependency behind an interface rather than to add another stub.
 
 ## 6. Namespace Structure
 
-Root namespace: `AutoWash\Manager\` → `src/`
+Root namespace: `AutoWashManager\` → `src/`
 
 | Namespace | Responsibility | May depend on |
 |---|---|---|
-| `AutoWash\Manager\Core` | Container, providers, hooks, events, lifecycle, config | Nothing internal (foundation layer) |
-| `AutoWash\Manager\Domain` | Entities, value objects, domain events, repository interfaces | `Domain` only |
-| `AutoWash\Manager\Application` | Use cases, orchestration, DTOs | `Domain`, `Core` |
-| `AutoWash\Manager\Database` | Migration engine, schema, repository base | `Core`, `Domain` (for interfaces) |
-| `AutoWash\Manager\Infrastructure` | Interface implementations, external adapters | `Domain`, `Core`, `Database` |
-| `AutoWash\Manager\Admin` | WP-admin screens | `Application`, `Core`, DTOs |
-| `AutoWash\Manager\Frontend` | Shortcodes, Elementor, templates | `Application`, `Core`, DTOs |
-| `AutoWash\Manager\Rest` | REST controllers | `Application`, `Core`, DTOs |
-| `AutoWash\Manager\Vendor` | Scoped third-party code (build-generated) | — |
+| `AutoWashManager\Core` | Container, providers, hooks, events, lifecycle, config | Nothing internal (foundation layer) |
+| `AutoWashManager\Domain` | Entities, value objects, domain events, repository interfaces | `Domain` only |
+| `AutoWashManager\Application` | Use cases, orchestration, DTOs | `Domain`, `Core` |
+| `AutoWashManager\Database` | Migration engine, schema, repository base | `Core`, `Domain` (for interfaces) |
+| `AutoWashManager\Infrastructure` | Interface implementations, external adapters | `Domain`, `Core`, `Database` |
+| `AutoWashManager\Admin` | WP-admin screens | `Application`, `Core`, DTOs |
+| `AutoWashManager\Frontend` | Shortcodes, Elementor, templates | `Application`, `Core`, DTOs |
+| `AutoWashManager\Rest` | REST controllers | `Application`, `Core`, DTOs |
+| `AutoWashManager\Vendor` | Scoped third-party code (build-generated) | — |
 
 **Naming note — a deliberate disambiguation.** The word "Service" is overloaded
 in this project: a *wash service* (a product the business sells) and a *service*
@@ -1841,7 +1841,7 @@ PSR-12, with WPCS retained for security and i18n sniffs ([ADR-009](#adr-009--psr
 
 | Element | Convention | Example |
 |---|---|---|
-| Namespace | `StudlyCase`, singular | `AutoWash\Manager\Domain\Booking` |
+| Namespace | `StudlyCase`, singular | `AutoWashManager\Domain\Booking` |
 | Folder | `StudlyCase`, matching namespace | `src/Domain/Booking/` |
 | Class file | `{ClassName}.php` (PSR-4) | `BookingService.php` |
 | Class | `StudlyCase`, noun | `BookingService` |

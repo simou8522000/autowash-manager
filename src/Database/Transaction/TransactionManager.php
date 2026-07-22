@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Database\Transaction;
+namespace AutoWashManager\Database\Transaction;
 
-use AutoWash\Manager\Core\Event\DeferringEventDispatcher;
-use AutoWash\Manager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Event\DeferringEventDispatcher;
+use AutoWashManager\Core\Logging\LoggerInterface;
 use Throwable;
 use wpdb;
 

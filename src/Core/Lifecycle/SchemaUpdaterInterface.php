@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Core\Lifecycle;
+namespace AutoWashManager\Core\Lifecycle;
 
 /**
  * Contract for bringing the database schema up to date.
@@ -21,7 +21,7 @@ namespace AutoWash\Manager\Core\Lifecycle;
  * run it, and to report the current version. It has no business seeing the
  * migration list, the registry or the lock.
  *
- * @see \AutoWash\Manager\Database\Migration\Migrator
+ * @see \AutoWashManager\Database\Migration\Migrator
  */
 interface SchemaUpdaterInterface
 {

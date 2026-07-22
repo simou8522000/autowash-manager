@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Database\Migration;
+namespace AutoWashManager\Database\Migration;
 
 use InvalidArgumentException;
 

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace AutoWash\Manager\Database\Schema;
+namespace AutoWashManager\Database\Schema;
 
 /**
  * Single source of truth for table names.

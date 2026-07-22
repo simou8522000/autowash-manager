@@ -12,7 +12,7 @@
  * Text Domain:       autowash-manager
  * Domain Path:       /languages
  *
- * @package AutoWash\Manager
+ * @package AutoWashManager
  *
  * ---------------------------------------------------------------------------
  * IMPORTANT — DO NOT MODERNISE THIS FILE.
@@ -163,7 +163,7 @@ function awm_bootstrap()
 
     require_once AWM_PLUGIN_DIR . 'vendor/autoload.php';
 
-    \AutoWash\Manager\Core\Plugin::instance(AWM_PLUGIN_FILE)->boot();
+    \AutoWashManager\Core\Plugin::instance(AWM_PLUGIN_FILE)->boot();
 }
 
 /*
@@ -194,7 +194,7 @@ function awm_on_activation($network_wide = false)
 
     require_once AWM_PLUGIN_DIR . 'vendor/autoload.php';
 
-    \AutoWash\Manager\Core\Lifecycle\Activator::run((bool) $network_wide);
+    \AutoWashManager\Core\Lifecycle\Activator::run((bool) $network_wide);
 }
 
 /**
@@ -210,7 +210,7 @@ function awm_on_deactivation()
 
     require_once AWM_PLUGIN_DIR . 'vendor/autoload.php';
 
-    \AutoWash\Manager\Core\Lifecycle\Deactivator::run();
+    \AutoWashManager\Core\Lifecycle\Deactivator::run();
 }
 
 awm_bootstrap();
