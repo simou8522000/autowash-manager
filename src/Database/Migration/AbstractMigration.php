@@ -32,13 +32,11 @@ abstract class AbstractMigration implements MigrationInterface
     {
         require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-        global $wpdb;
-
         $sql = sprintf(
             "CREATE TABLE %s (\n%s\n) %s",
             $table,
             $body,
-            $wpdb->get_charset_collate()
+            $this->wpdb->get_charset_collate()
         );
 
         dbDelta($sql);

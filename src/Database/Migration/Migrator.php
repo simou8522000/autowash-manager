@@ -14,12 +14,12 @@ use Throwable;
  *
  * 1. LOCKING. A managed host may serve several concurrent requests during an
  *    upgrade. Without a lock, two workers can run the same CREATE TABLE
- *    simultaneously. A transient-based lock serialises them.
+ *    simultaneously. An option-based lock serialises them.
  *
  * 2. INCREMENTAL VERSION RECORDING. The stored version advances after each
  *    individual migration, not once at the end. If migration three of five
  *    fails, the install is left at a known version and resumes from four on the
- *    next attempt — rather than in an ambiguous state where it is unclear what
+ *    next attempt, rather than in an ambiguous state where it is unclear what
  *    has been applied.
  *
  * 3. NO EXCEPTION ESCAPES TO THE REQUEST. A migration failure is logged at
@@ -35,8 +35,11 @@ final class Migrator
     public const VERSION_OPTION = 'awm_db_version';
     public const FAILURE_OPTION = 'awm_migration_failure';
 
-    private const LOCK_TRANSIENT = 'awm_migration_lock';
-    private const LOCK_TTL       = 300;
+    /**
+     * Deliberately an option rather than a transient. See acquireLock().
+     */
+    private const LOCK_OPTION = 'awm_migration_lock';
+    private const LOCK_TTL    = 300;
 
     /**
      * @param MigrationRegistry $registry Ordered migration set.
@@ -162,24 +165,24 @@ final class Migrator
      * Acquires the migration lock.
      *
      * add_option() is used rather than set_transient() because it is atomic at
-     * the database level: a duplicate key means another process won the race.
-     * set_transient() has a read-then-write window that two workers can both
-     * pass through.
+     * the database level: the option_name column is unique, so a duplicate key
+     * means another process won the race. set_transient() has a read-then-write
+     * window that two concurrent workers can both pass through.
      */
     private function acquireLock(): bool
     {
-        $acquired = add_option(self::LOCK_TRANSIENT, time(), '', false);
+        $acquired = add_option(self::LOCK_OPTION, time(), '', false);
 
         if ($acquired) {
             return true;
         }
 
-        // Reclaim a stale lock left by a process that died mid-migration.
-        $heldSince = get_option(self::LOCK_TRANSIENT);
+        // Reclaim a stale lock left behind by a process that died mid-migration.
+        $heldSince = get_option(self::LOCK_OPTION);
 
         if (is_numeric($heldSince) && (time() - (int) $heldSince) > self::LOCK_TTL) {
             $this->logger->warning('Reclaiming stale migration lock.');
-            update_option(self::LOCK_TRANSIENT, time(), false);
+            update_option(self::LOCK_OPTION, time(), false);
 
             return true;
         }
@@ -189,6 +192,6 @@ final class Migrator
 
     private function releaseLock(): void
     {
-        delete_option(self::LOCK_TRANSIENT);
+        delete_option(self::LOCK_OPTION);
     }
 }

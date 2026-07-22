@@ -10,6 +10,10 @@ use AutoWash\Manager\Core\Event\EventDispatcherInterface;
 use AutoWash\Manager\Core\Event\EventInterface;
 use PHPUnit\Framework\TestCase;
 
+// The recording double and the test event are colocated with the only test
+// that uses them.
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses
+
 /**
  * Verifies the post-commit dispatch guarantee mandated by ADR-010.
  *

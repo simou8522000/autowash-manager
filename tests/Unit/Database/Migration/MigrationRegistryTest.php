@@ -9,6 +9,10 @@ use AutoWash\Manager\Database\Migration\MigrationRegistry;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
+// Fixture classes are colocated with the test that uses them. Splitting six
+// three-line fixtures across six files would obscure rather than clarify.
+// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses
+
 /**
  * @covers \AutoWash\Manager\Database\Migration\MigrationRegistry
  */
@@ -147,7 +151,7 @@ final class MigrationV200 extends FixtureMigration
     }
 }
 
-// phpcs:disable PSR1.Classes.ClassDeclaration.MultipleClasses
+// phpcs:disable Squiz.Classes.ValidClassName.NotCamelCaps
 final class MigrationV1_9_0 extends FixtureMigration
 {
     public static function version(): string
