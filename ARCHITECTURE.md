@@ -3,9 +3,9 @@
 **Product:** AutoWash Manager — Car Wash Management System for WordPress
 **Document status:** Living document — single source of truth
 **Plugin version:** 0.1.0 (pre-release)
-**Current phase:** Phase 1 — Foundation (implemented, awaiting review)
-**Schema version:** 1.0.0
-**Last updated:** 2026-07-22
+**Current phase:** Phase 2 — Branch vertical slice (implemented, awaiting review)
+**Schema version:** 1.1.0
+**Last updated:** 2026-07-23
 
 ---
 
@@ -1085,6 +1085,165 @@ rediscovered under pressure.
 
 ---
 
+### ADR-017 — Domain events live in the Domain; Core depends inward on them
+
+**Status:** Accepted
+**Date:** 2026-07-23
+**Phase:** 2
+**Amends:** [ADR-010](#adr-010--domain-events-with-a-synchronous-in-process-dispatcher), [ADR-014](#adr-014--the-core-layer-role-boundaries-and-admission-criteria)
+
+**Decision**
+
+The domain event *contract* and base class — `EventInterface` and
+`AbstractDomainEvent` — live in `Domain\Shared\Event`, not `Core\Event`. The
+event *dispatch* plumbing (`EventDispatcherInterface`, `EventDispatcher`,
+`DeferringEventDispatcher`) stays in Core and depends **inward** on the Domain
+event contract.
+
+The layer checker is updated: Core may import from `Domain\Shared\Event`, and
+nothing else in Domain. This is expressed as a narrow allow-list
+(`ALLOWED_EXCEPTIONS` in `bin/check-layers.php`), so Core remains forbidden from
+every Domain aggregate.
+
+**Reason**
+
+Phase 1 placed the event base in `Core\Event` when no domain events existed, so
+nothing tripped the rule. Phase 2 introduced the first real domain events
+(`BranchCreated` and siblings), and they naturally extend the base — which made
+**Domain depend on Core**, the single most important forbidden dependency. The
+layer checker caught it on the first run, exactly as intended.
+
+A domain event is a domain concept: the Domain must be able to define and emit
+one without reaching outward. The dispatch *mechanism* — which touches
+`do_action` and logging — is plumbing and belongs in Core. So the events move to
+Domain and the dispatcher depends inward on them, which is the correct dependency
+direction (outer→inner) in Clean Architecture.
+
+The alternative — letting Domain depend on `Core\Event` — was rejected. Domain
+purity ("depends on nothing", testable with WordPress unloaded) is the crown
+jewel of the architecture; the first "it's only a contract" hole in it invites
+the second. Putting the narrow inward dependency in Core instead keeps Domain
+absolutely pure and costs only a documented, aggregate-free allowance on Core.
+
+**Alternatives considered**
+
+| Alternative | Why rejected |
+|---|---|
+| Domain events extend a `Core\Event` base (status quo) | Domain → Core. Erodes the strictest, most valuable rule in the codebase. |
+| Move the whole event subsystem, dispatcher included, into Domain | The dispatcher is framework plumbing (`do_action`, logging); it does not belong in the pure domain. |
+| A per-event Infrastructure adapter wrapping domain events for the Core dispatcher | Breaks class-based listener routing — listeners keyed on `BranchCreated::class` would receive the wrapper. |
+
+**Trade-offs**
+
+- The layer checker gains its first allow-list entry. Kept to one prefix and
+  tied to this ADR, so the exception is auditable rather than a widening of the
+  rule.
+- `Core\Event` now references `Domain\Shared\Event`. Justified: a dispatcher of
+  domain events must know the domain event shape.
+
+---
+
+### ADR-018 — Branches are deactivated, never deleted
+
+**Status:** Accepted
+**Date:** 2026-07-23
+**Phase:** 2
+
+**Decision**
+
+`BranchRepositoryInterface` exposes no `delete()` method, and `BranchStatus` has
+no `Deleted` case. Removing a branch from service is `deactivate()`, which sets
+the status to `Inactive` while the row and all its history remain. The default
+branch cannot be deactivated.
+
+The capability is **absent**, not present-and-guarded: there is no delete method
+to call by mistake, and no reviewer has to notice a guard.
+
+**Reason**
+
+A branch accumulates bookings, customers, vehicles and payments. A hard delete
+would either orphan those records (dangling `branch_id`) or cascade into
+destroying revenue history an operator may be legally required to retain.
+"Remove this location" almost always means "stop taking bookings here and hide
+it", which is exactly deactivation — with the history intact for reporting and
+audit.
+
+This generalises the reasoning already applied to uninstall (ADR default: data
+survives) to the branch lifecycle.
+
+**Alternatives considered**
+
+| Alternative | Why rejected |
+|---|---|
+| `delete()` with a cascade | Destroys revenue and booking history; irreversible; a legal risk. |
+| `delete()` that throws when history exists | A method that exists only to refuse is a trap; absence is clearer. |
+| Soft-delete flag distinct from Inactive | Two concepts for one meaning; Inactive already covers it. |
+
+**Trade-offs**
+
+- A genuinely mistaken branch (a typo on first setup) cannot be erased, only
+  deactivated. Acceptable: the cost of an extra inactive row is trivial next to
+  the cost of a deletable revenue record. A dedicated administrative archival
+  tool can be added later if ever needed, with its own safeguards.
+
+---
+
+### ADR-019 — Weekly schedule stored as versioned JSON
+
+**Status:** Accepted
+**Date:** 2026-07-23
+**Phase:** 2
+**Qualifies:** [ADR-001](#adr-001--custom-database-tables-instead-of-custom-post-types)
+
+**Decision**
+
+A branch's `WeeklySchedule` is stored as a single JSON column (`operating_hours
+LONGTEXT`), not as fixed time columns and not as a child table. The JSON carries
+a format version. Serialization lives solely in
+`Infrastructure\Persistence\Branch\WeeklyScheduleSerializer`; the Domain never
+sees JSON.
+
+**Reason**
+
+ADR-001 establishes a strong preference for real, queryable columns over
+serialized blobs, precisely to avoid the meta-blob query degradation that drove
+the CPT decision. This schedule is the deliberate, reasoned exception, and the
+test is ADR-001's own logic: **columns earn their place by being queried across
+rows.** The schedule never is. The system never asks "which branches open before
+08:00"; it asks "is *this* branch open at *this* moment", always after the branch
+is already loaded. A value that never appears in a `WHERE` clause gains nothing
+from being a column.
+
+Against that, fixed columns actively harm: fourteen columns
+(`mon_open`, `mon_close`, …) cannot represent a split shift (07:00–12:00,
+16:00–22:00) or an overnight period without a schema change, and split shifts are
+an ordinary requirement, not an edge case.
+
+The **version field** is what keeps a JSON column from becoming a liability: the
+schedule is the one structured value in the schema, so it is the one that can
+change shape without a migration. Recording `"v": 1` costs two bytes and lets a
+future format be recognised and upgraded on read.
+
+**Alternatives considered**
+
+| Alternative | Why rejected |
+|---|---|
+| Fixed day columns | Cannot express split shifts or overnight periods without a migration. |
+| Child `branch_hours` table | The only value that could justify a child table, and it is never queried across rows, so it earns nothing — while adding a join to every branch load. |
+| Unversioned JSON | The mistake that makes JSON columns a future liability: no way to evolve the format safely. |
+| Native MySQL `JSON` type | MariaDB and older MySQL differ in support; we validate structure in PHP regardless, so LONGTEXT is the portable choice. |
+
+**Trade-offs**
+
+- The schedule cannot be filtered in SQL. Accepted: it is never needed, and if a
+  reporting need ever arises it is served by a derived read model, not by
+  reshaping the source of truth.
+- JSON integrity depends on the serializer. Mitigated: decoding is defensive
+  (malformed content → a closed schedule plus a logged warning, never a fatal),
+  and the round trip is covered by unit tests.
+
+---
+
 ## 5. Folder Structure
 
 Entries marked **[P1]** exist as of Phase 1. Unmarked entries are planned.
@@ -1295,6 +1454,7 @@ This convention is binding.
 | Infrastructure → Presentation | Nonsensical inversion; indicates markup has leaked into a repository. |
 | **Core → any other layer** | Core is the innermost shared layer ([ADR-014](#adr-014--the-core-layer-role-boundaries-and-admission-criteria)). Declare a contract in Core and let the outer layer implement it. Composition root exempt. |
 | **Core → business logic of any kind** | Core is framework plumbing. A business rule there is a rule no domain test can reach. |
+| Core → Domain — **one exception** | Core's event dispatcher may import `Domain\Shared\Event` (the event contract), and nothing else in Domain (ADR-017). Enforced by the checker's `ALLOWED_EXCEPTIONS`. |
 | Any layer → `$_GET` / `$_POST` outside request handlers | Untrusted input must be sanitized once, at a single controlled boundary. |
 
 ### Enforcement
@@ -1608,10 +1768,16 @@ safe path is also the easy path.
 
 ### 11.2 Event catalogue
 
-Status legend: **Planned** = designed, not yet implemented.
+Status legend: **Planned** = designed, not yet implemented. **Live** = emitted by
+shipped code. Events carry a scalar payload only and are mirrored to an
+`awm_{name}` WordPress action ([§11.1](#111-mechanics)).
 
 | Event | Dispatched by | Listeners | Status |
 |---|---|---|---|
+| `BranchCreated` | `Branch::create()` → `WpdbBranchRepository::save()` | (none yet) · (future) audit log, "configure hours" nudge | **Live** — Phase 2 |
+| `BranchUpdated` | `Branch::{rename,changeSchedule,changeTimezone,changeCurrency,changePhone,changeEmail,changeAddress}()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `BranchActivated` | `Branch::activate()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `BranchDeactivated` | `Branch::deactivate()` | (none yet) · (future) cancel/reschedule future bookings, remove from public forms | **Live** — Phase 2 |
 | `CustomerRegistered` | `CustomerService::register()` | Welcome notification · audit log · (future) loyalty enrolment | Planned — Phase 2 |
 | `CustomerUpdated` | `CustomerService::update()` | Audit log | Planned — Phase 2 |
 | `VehicleCreated` | `VehicleService::create()` | Audit log | Planned — Phase 2 |
@@ -2341,6 +2507,80 @@ Branch, while it is still cheap to change.
 
 **Order:** Branch → Customer → Vehicle. Branch is first because both of the
 others carry `branch_id` (ADR-008), so its shape constrains theirs.
+
+---
+
+### Phase 2 — Branch vertical slice (2026-07-23)
+
+Module documentation: [`docs/modules/branch.md`](docs/modules/branch.md)
+
+**New decisions**
+
+| ADR | Decision |
+|---|---|
+| ADR-017 | Domain events live in `Domain\Shared\Event`; Core's dispatcher depends inward on them |
+| ADR-018 | Branches are deactivated, never deleted (no `delete()`, no `Deleted` status) |
+| ADR-019 | Weekly schedule stored as versioned JSON, serialized only in Infrastructure |
+
+**Delivered**
+
+- **Domain:** `Branch` (aggregate root), `BranchStatus`, `Slug`, `WeeklySchedule`,
+  `OperatingHours`, `TimeOfDay`, `DayOfWeek`, `Timezone` (shared),
+  `CurrencyChangeGuardInterface` + `NoFinancialRecordsGuard`,
+  `BranchRepositoryInterface`, four branch events, two typed exceptions,
+  `Pagination` + `PaginatedResult` (shared).
+- **Infrastructure:** `WpdbBranchRepository`, `BranchMapper`,
+  `WeeklyScheduleSerializer`.
+- **Database:** `AbstractRepository`, migration 1.1.0 (`CreateBranchTable`),
+  `DefaultBranchSeeder`, `InstallationSeederInterface` (Core contract).
+
+**Architecture caught by the checker, and fixed**
+
+- **Domain → Core event dependency.** Branch events extending `Core\Event`'s base
+  made Domain depend on Core. Resolved by relocating the event contract to
+  `Domain\Shared\Event` and having the Core dispatcher depend inward (ADR-017).
+  The layer checker gained its first `ALLOWED_EXCEPTIONS` entry, scoped to
+  `Domain\Shared\Event` and tied to the ADR.
+- **Presentation → Database** had already been caught and fixed in Phase 1; the
+  same discipline applied here.
+
+**Deferred item now delivered**
+
+- The **default-branch seed** deferred from Phase 1 ships here as
+  `DefaultBranchSeeder`, wired into the `Activator` through the new
+  `InstallationSeederInterface`.
+
+**Reusable patterns established for later slices**
+
+- Aggregate records events; the repository releases them after a successful
+  write (upholds ADR-010 end to end, verified by integration test).
+- Repository interface in Domain, `wpdb` implementation in Infrastructure, a
+  mapper and (where a structured value is stored) a serializer at the boundary.
+- `AbstractRepository` provides scoping, hydration, pagination and prepared-SQL
+  helpers, and nothing else. Branch scoping is opt-out; the unscoped read is an
+  explicitly named method.
+
+**Verification**
+
+- lint 108 files · layers 73 files · PHPCS 0/0 · PHPStan level 8 · PHPUnit
+  **251 tests, 408 assertions** · `composer qa` **exit 0**.
+- One PHPStan `ignoreErrors` entry added, documented: `wpdb::prepare()` is typed
+  `literal-string`, and `AbstractRepository` is the single audited place that
+  assembles a query from controlled fragments before preparing it.
+- Integration tests run against **SQLite**, not MySQL (no MySQL available in the
+  environment). Logged as technical debt in `docs/modules/branch.md`; a MySQL CI
+  service must close the gap before release.
+
+**Technical debt recorded**
+
+1. MySQL integration coverage (integration suite is SQLite-backed).
+2. `is_default` single-row invariant enforced in code, not by a DB constraint.
+3. `dbDelta` migration execution not exercised by tests.
+
+**Still open**
+
+- Whether the wash-service catalogue should be a CPT (ADR-001 alternatives) —
+  revisited when the Catalog slice begins.
 
 ---
 
