@@ -69,6 +69,12 @@ final class Activator
         $schema = $container->get(SchemaUpdaterInterface::class);
         $schema->migrate();
 
+        // Seed baseline data only once the schema is present. The seeder is
+        // idempotent, so reactivation does not duplicate the default branch.
+        /** @var InstallationSeederInterface $seeder */
+        $seeder = $container->get(InstallationSeederInterface::class);
+        $seeder->seed();
+
         Capabilities::install();
 
         update_option(self::VERSION_OPTION, AWM_VERSION, true);

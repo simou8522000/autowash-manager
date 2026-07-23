@@ -6,6 +6,7 @@ namespace AutoWashManager\Core;
 
 use AutoWashManager\Core\Container\Container;
 use AutoWashManager\Core\Provider\AdminProvider;
+use AutoWashManager\Core\Provider\BranchProvider;
 use AutoWashManager\Core\Provider\CoreProvider;
 use AutoWashManager\Core\Provider\DatabaseProvider;
 use AutoWashManager\Core\Provider\LoggingProvider;
@@ -41,6 +42,7 @@ final class Plugin
         LoggingProvider::class,
         CoreProvider::class,
         DatabaseProvider::class,
+        BranchProvider::class,
         AdminProvider::class,
     ];
 

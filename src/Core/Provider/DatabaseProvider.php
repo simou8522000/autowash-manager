@@ -6,13 +6,18 @@ namespace AutoWashManager\Core\Provider;
 
 use AutoWashManager\Core\Container\Container;
 use AutoWashManager\Core\Event\DeferringEventDispatcher;
+use AutoWashManager\Core\Config\Config;
+use AutoWashManager\Core\Lifecycle\InstallationSeederInterface;
 use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
 use AutoWashManager\Core\Lifecycle\Upgrader;
 use AutoWashManager\Core\Logging\LoggerInterface;
 use AutoWashManager\Database\Migration\MigrationRegistry;
 use AutoWashManager\Database\Migration\Migrator;
+use AutoWashManager\Database\Migration\Version\CreateBranchTable;
 use AutoWashManager\Database\Migration\Version\CreateInfrastructureTables;
+use AutoWashManager\Database\Seed\DefaultBranchSeeder;
 use AutoWashManager\Database\Transaction\TransactionManager;
+use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
 use wpdb;
 
 /**
@@ -36,6 +41,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                 // sorts by version.
                 return new MigrationRegistry([
                     new CreateInfrastructureTables($wpdb),
+                    new CreateBranchTable($wpdb),
                 ]);
             }
         );
@@ -68,6 +74,19 @@ final class DatabaseProvider extends AbstractServiceProvider
                 $c->get(LoggerInterface::class)
             )
         );
+
+        $container->singleton(
+            DefaultBranchSeeder::class,
+            static fn (Container $c): DefaultBranchSeeder => new DefaultBranchSeeder(
+                $c->get(BranchRepositoryInterface::class),
+                $c->get(Config::class),
+                $c->get(LoggerInterface::class)
+            )
+        );
+
+        // Core lifecycle (the Activator) depends on this contract, not the
+        // concrete seeder — the ADR-014 inversion again.
+        $container->alias(InstallationSeederInterface::class, DefaultBranchSeeder::class);
     }
 
     public function boot(Container $container): void
