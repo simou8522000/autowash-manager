@@ -8,6 +8,7 @@ use AutoWashManager\Core\Container\Container;
 use AutoWashManager\Core\Provider\AdminProvider;
 use AutoWashManager\Core\Provider\BranchProvider;
 use AutoWashManager\Core\Provider\CoreProvider;
+use AutoWashManager\Core\Provider\CustomerProvider;
 use AutoWashManager\Core\Provider\DatabaseProvider;
 use AutoWashManager\Core\Provider\LoggingProvider;
 use AutoWashManager\Core\Provider\ServiceProviderInterface;
@@ -43,6 +44,7 @@ final class Plugin
         CoreProvider::class,
         DatabaseProvider::class,
         BranchProvider::class,
+        CustomerProvider::class,
         AdminProvider::class,
     ];
 

@@ -14,6 +14,7 @@ use AutoWashManager\Core\Logging\LoggerInterface;
 use AutoWashManager\Database\Migration\MigrationRegistry;
 use AutoWashManager\Database\Migration\Migrator;
 use AutoWashManager\Database\Migration\Version\CreateBranchTable;
+use AutoWashManager\Database\Migration\Version\CreateCustomerTable;
 use AutoWashManager\Database\Migration\Version\CreateInfrastructureTables;
 use AutoWashManager\Database\Seed\DefaultBranchSeeder;
 use AutoWashManager\Database\Transaction\TransactionManager;
@@ -42,6 +43,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                 return new MigrationRegistry([
                     new CreateInfrastructureTables($wpdb),
                     new CreateBranchTable($wpdb),
+                    new CreateCustomerTable($wpdb),
                 ]);
             }
         );
