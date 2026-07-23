@@ -150,6 +150,70 @@ abstract class IntegrationTestCase extends TestCase
     }
 
     /**
+     * SQLite-compatible mirror of the bookings and booking_items tables.
+     *
+     * Two tables because a booking is an aggregate spanning both. The column
+     * layout matches what BookingMapper writes, including the derived
+     * performance columns (duration_minutes, total_minor_units, currency) that
+     * are written but never read back during reconstitution.
+     *
+     * The UNIQUE (branch_id, reference) index is the real guard behind the
+     * reference generator's uniqueness probe, so it is mirrored here.
+     */
+    protected function createBookingTables(): void
+    {
+        $bookings = $this->wpdb->prefix . 'awm_bookings';
+        $items    = $this->wpdb->prefix . 'awm_booking_items';
+
+        $this->wpdb->query(
+            "CREATE TABLE `{$bookings}` (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch_id INTEGER NOT NULL,
+                customer_id INTEGER NOT NULL,
+                vehicle_id INTEGER NOT NULL,
+                reference TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'scheduled',
+                scheduled_start TEXT NOT NULL DEFAULT '0000-00-00 00:00:00',
+                scheduled_end TEXT NOT NULL DEFAULT '0000-00-00 00:00:00',
+                duration_minutes INTEGER NOT NULL DEFAULT 0,
+                total_minor_units INTEGER NOT NULL DEFAULT 0,
+                currency TEXT NOT NULL DEFAULT 'USD',
+                notes TEXT NULL,
+                created_at TEXT NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at TEXT NOT NULL DEFAULT '0000-00-00 00:00:00'
+            )"
+        );
+
+        $this->wpdb->query(
+            "CREATE UNIQUE INDEX idx_booking_branch_reference ON `{$bookings}` (branch_id, reference)"
+        );
+        $this->wpdb->query(
+            "CREATE INDEX idx_booking_branch_status_start ON `{$bookings}` (branch_id, status, scheduled_start)"
+        );
+        $this->wpdb->query("CREATE INDEX idx_booking_customer ON `{$bookings}` (customer_id)");
+        $this->wpdb->query("CREATE INDEX idx_booking_vehicle ON `{$bookings}` (vehicle_id)");
+
+        $this->wpdb->query(
+            "CREATE TABLE `{$items}` (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                booking_id INTEGER NOT NULL,
+                branch_id INTEGER NOT NULL,
+                position INTEGER NOT NULL DEFAULT 0,
+                service_id INTEGER NOT NULL DEFAULT 0,
+                name_snapshot TEXT NOT NULL DEFAULT '',
+                unit_price_minor INTEGER NOT NULL DEFAULT 0,
+                currency TEXT NOT NULL DEFAULT 'USD',
+                duration_minutes INTEGER NOT NULL DEFAULT 0,
+                quantity INTEGER NOT NULL DEFAULT 1
+            )"
+        );
+
+        $this->wpdb->query(
+            "CREATE UNIQUE INDEX idx_booking_item_position ON `{$items}` (booking_id, position)"
+        );
+    }
+
+    /**
      * Creates an arbitrary scoped table for exercising branch scoping.
      */
     protected function createScopedTable(string $name): void

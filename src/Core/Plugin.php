@@ -6,6 +6,7 @@ namespace AutoWashManager\Core;
 
 use AutoWashManager\Core\Container\Container;
 use AutoWashManager\Core\Provider\AdminProvider;
+use AutoWashManager\Core\Provider\BookingProvider;
 use AutoWashManager\Core\Provider\BranchProvider;
 use AutoWashManager\Core\Provider\CoreProvider;
 use AutoWashManager\Core\Provider\CustomerProvider;
@@ -47,6 +48,7 @@ final class Plugin
         BranchProvider::class,
         CustomerProvider::class,
         VehicleProvider::class,
+        BookingProvider::class,
         AdminProvider::class,
     ];
 

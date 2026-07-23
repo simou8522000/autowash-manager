@@ -14,6 +14,7 @@ use AutoWashManager\Core\Logging\LoggerInterface;
 use AutoWashManager\Core\Transaction\TransactionInterface;
 use AutoWashManager\Database\Migration\MigrationRegistry;
 use AutoWashManager\Database\Migration\Migrator;
+use AutoWashManager\Database\Migration\Version\CreateBookingTables;
 use AutoWashManager\Database\Migration\Version\CreateBranchTable;
 use AutoWashManager\Database\Migration\Version\CreateCustomerTable;
 use AutoWashManager\Database\Migration\Version\CreateInfrastructureTables;
@@ -47,6 +48,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                     new CreateBranchTable($wpdb),
                     new CreateCustomerTable($wpdb),
                     new CreateVehicleTable($wpdb),
+                    new CreateBookingTables($wpdb),
                 ]);
             }
         );

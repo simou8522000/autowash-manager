@@ -190,6 +190,12 @@ final class FakeWpdb extends wpdb
 
     public function query(string $query): int|bool
     {
+        $transactional = $this->runTransactionStatement($query);
+
+        if (null !== $transactional) {
+            return $transactional;
+        }
+
         try {
             $affected = $this->pdo->exec($query);
         } catch (\PDOException $e) {
@@ -201,6 +207,55 @@ final class FakeWpdb extends wpdb
         $this->last_error = '';
 
         return false === $affected ? false : $affected;
+    }
+
+    /**
+     * Maps MySQL transaction statements onto PDO's native transaction API.
+     *
+     * WHY THIS IS NEEDED. TransactionManager issues `START TRANSACTION`, which is
+     * correct MySQL but is NOT valid SQLite — SQLite spells it `BEGIN`. Passed
+     * through verbatim, it raises a PDOException, no transaction ever opens, and
+     * a later ROLLBACK silently does nothing. That would make every integration
+     * test appear to pass while proving nothing about atomicity, which is worse
+     * than failing.
+     *
+     * Translating here keeps the production code correct for its real target
+     * (MySQL) while letting the SQLite harness genuinely exercise commit and
+     * rollback.
+     *
+     * @return int|bool|null Null when the statement is not transactional.
+     */
+    private function runTransactionStatement(string $query): int|bool|null
+    {
+        $normalised = strtoupper(trim($query));
+
+        $isBegin = 'START TRANSACTION' === $normalised
+            || 'BEGIN' === $normalised
+            || 'BEGIN TRANSACTION' === $normalised;
+
+        if ($isBegin) {
+            $this->last_error = '';
+
+            if ($this->pdo->inTransaction()) {
+                return true;
+            }
+
+            return $this->pdo->beginTransaction();
+        }
+
+        if ('COMMIT' === $normalised) {
+            $this->last_error = '';
+
+            return $this->pdo->inTransaction() ? $this->pdo->commit() : true;
+        }
+
+        if ('ROLLBACK' === $normalised) {
+            $this->last_error = '';
+
+            return $this->pdo->inTransaction() ? $this->pdo->rollBack() : true;
+        }
+
+        return null;
     }
 
     public function esc_like(string $text): string
