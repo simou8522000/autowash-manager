@@ -10,6 +10,9 @@ use AutoWashManager\Domain\Customer\Event\CustomerCreated;
 use AutoWashManager\Domain\Customer\Event\CustomerDeactivated;
 use AutoWashManager\Domain\Customer\Event\CustomerUpdated;
 use AutoWashManager\Domain\Customer\Name\CustomerName;
+use AutoWashManager\Domain\Shared\Aggregate\AggregateRoot;
+use AutoWashManager\Domain\Shared\Aggregate\HasTimestamps;
+use AutoWashManager\Domain\Shared\Aggregate\RecordsDomainEvents;
 use AutoWashManager\Domain\Shared\EmailAddress;
 use AutoWashManager\Domain\Shared\Event\EventInterface;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
@@ -45,15 +48,13 @@ use DateTimeZone;
  * successful write (ADR-010) — an entity cannot know whether its transaction
  * committed, so it must not announce it.
  */
-final class Customer
+final class Customer implements AggregateRoot
 {
+    use RecordsDomainEvents;
+    use HasTimestamps;
+
     private const MAX_NOTES_LENGTH = 5000;
     private const MAX_LANGUAGE_LENGTH = 10;
-
-    /**
-     * @var list<EventInterface>
-     */
-    private array $recordedEvents = [];
 
     private function __construct(
         private ?CustomerId $id,
@@ -65,9 +66,11 @@ final class Customer
         private ?string $notes,
         private bool $marketingConsent,
         private ?string $preferredLanguage,
-        private readonly DateTimeImmutable $createdAt,
-        private DateTimeImmutable $updatedAt,
+        DateTimeImmutable $createdAt,
+        DateTimeImmutable $updatedAt,
     ) {
+        $this->createdAt = $createdAt;
+        $this->updatedAt = $updatedAt;
     }
 
     // -----------------------------------------------------------------------
@@ -107,11 +110,11 @@ final class Customer
 
         // Recorded with a placeholder id; the repository backfills it via
         // assignId() once the insert has produced the real key.
-        $customer->recordedEvents[] = new CustomerCreated(
+        $customer->recordThat(new CustomerCreated(
             customerId: 0,
             branchId: $branchId->toInt(),
             type: $name->type()->value,
-        );
+        ));
 
         return $customer;
     }
@@ -189,15 +192,18 @@ final class Customer
         $this->id = $id;
 
         // Backfill the creation event recorded before the id existed.
-        foreach ($this->recordedEvents as $index => $event) {
+        $newId = $id->toInt();
+        $this->mapRecordedEvents(static function (EventInterface $event) use ($newId): EventInterface {
             if ($event instanceof CustomerCreated) {
-                $this->recordedEvents[$index] = new CustomerCreated(
-                    customerId: $id->toInt(),
+                return new CustomerCreated(
+                    customerId: $newId,
                     branchId: $event->branchId,
                     type: $event->type,
                 );
             }
-        }
+
+            return $event;
+        });
     }
 
     // -----------------------------------------------------------------------
@@ -249,16 +255,6 @@ final class Customer
         return $this->preferredLanguage;
     }
 
-    public function createdAt(): DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function updatedAt(): DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
     public function isActive(): bool
     {
         return $this->status->isActive();
@@ -282,10 +278,10 @@ final class Customer
         $this->status = CustomerStatus::Active;
         $this->touch($now);
 
-        $this->recordedEvents[] = new CustomerActivated(
+        $this->recordThat(new CustomerActivated(
             customerId: $this->id?->toInt() ?? 0,
             branchId: $this->branchId->toInt(),
-        );
+        ));
     }
 
     public function deactivate(?DateTimeImmutable $now = null): void
@@ -297,10 +293,10 @@ final class Customer
         $this->status = CustomerStatus::Inactive;
         $this->touch($now);
 
-        $this->recordedEvents[] = new CustomerDeactivated(
+        $this->recordThat(new CustomerDeactivated(
             customerId: $this->id?->toInt() ?? 0,
             branchId: $this->branchId->toInt(),
-        );
+        ));
     }
 
     /**
@@ -394,60 +390,49 @@ final class Customer
     // Events
     // -----------------------------------------------------------------------
 
-    /**
-     * Hands over recorded events and clears the buffer. Repository use only,
-     * after a successful write.
-     *
-     * @return list<EventInterface>
-     */
-    public function releaseEvents(): array
-    {
-        $events               = $this->recordedEvents;
-        $this->recordedEvents = [];
-
-        return $events;
-    }
-
-    public function hasRecordedEvents(): bool
-    {
-        return $this->recordedEvents !== [];
-    }
-
     // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
 
     /**
+     * Records a field change, coalescing consecutive changes into a single
+     * update event so a multi-field save produces one notification. Event
+     * construction stays here; the buffer plumbing comes from
+     * RecordsDomainEvents.
+     *
      * @param list<string> $fields
      */
     private function recordUpdate(array $fields, ?DateTimeImmutable $now): void
     {
         $this->touch($now);
 
-        // Coalesce consecutive field changes into a single update event so a
-        // multi-field save produces one notification, not one per field.
-        foreach ($this->recordedEvents as $index => $event) {
-            if ($event instanceof CustomerUpdated) {
-                $this->recordedEvents[$index] = new CustomerUpdated(
-                    customerId: $this->id?->toInt() ?? 0,
-                    branchId: $this->branchId->toInt(),
+        $customerId = $this->id?->toInt() ?? 0;
+        $branchId   = $this->branchId->toInt();
+
+        $merged = false;
+        $this->mapRecordedEvents(
+            static function (EventInterface $event) use (&$merged, $fields, $customerId, $branchId): EventInterface {
+                if ($merged || !$event instanceof CustomerUpdated) {
+                    return $event;
+                }
+
+                $merged = true;
+
+                return new CustomerUpdated(
+                    customerId: $customerId,
+                    branchId: $branchId,
                     changedFields: array_values(array_unique([...$event->changedFields, ...$fields])),
                 );
-
-                return;
             }
-        }
-
-        $this->recordedEvents[] = new CustomerUpdated(
-            customerId: $this->id?->toInt() ?? 0,
-            branchId: $this->branchId->toInt(),
-            changedFields: $fields,
         );
-    }
 
-    private function touch(?DateTimeImmutable $now): void
-    {
-        $this->updatedAt = self::toUtc($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
+        if (!$merged) {
+            $this->recordThat(new CustomerUpdated(
+                customerId: $customerId,
+                branchId: $branchId,
+                changedFields: $fields,
+            ));
+        }
     }
 
     private static function normaliseNotes(?string $notes): ?string
@@ -489,10 +474,5 @@ final class Customer
         }
 
         return mb_substr($trimmed, 0, self::MAX_LANGUAGE_LENGTH);
-    }
-
-    private static function toUtc(DateTimeImmutable $moment): DateTimeImmutable
-    {
-        return $moment->setTimezone(new DateTimeZone('UTC'));
     }
 }
