@@ -11,11 +11,13 @@ use AutoWashManager\Core\Lifecycle\InstallationSeederInterface;
 use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
 use AutoWashManager\Core\Lifecycle\Upgrader;
 use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Transaction\TransactionInterface;
 use AutoWashManager\Database\Migration\MigrationRegistry;
 use AutoWashManager\Database\Migration\Migrator;
 use AutoWashManager\Database\Migration\Version\CreateBranchTable;
 use AutoWashManager\Database\Migration\Version\CreateCustomerTable;
 use AutoWashManager\Database\Migration\Version\CreateInfrastructureTables;
+use AutoWashManager\Database\Migration\Version\CreateVehicleTable;
 use AutoWashManager\Database\Seed\DefaultBranchSeeder;
 use AutoWashManager\Database\Transaction\TransactionManager;
 use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
@@ -44,6 +46,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                     new CreateInfrastructureTables($wpdb),
                     new CreateBranchTable($wpdb),
                     new CreateCustomerTable($wpdb),
+                    new CreateVehicleTable($wpdb),
                 ]);
             }
         );
@@ -68,6 +71,11 @@ final class DatabaseProvider extends AbstractServiceProvider
                 $c->get(LoggerInterface::class)
             )
         );
+
+        // The Application layer controls transaction boundaries through this
+        // Core contract, never the Database concrete (Application → Database is
+        // forbidden). Same inversion as SchemaUpdaterInterface (ADR-014).
+        $container->alias(TransactionInterface::class, TransactionManager::class);
 
         $container->singleton(
             Upgrader::class,
