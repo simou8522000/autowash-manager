@@ -115,6 +115,41 @@ abstract class IntegrationTestCase extends TestCase
     }
 
     /**
+     * SQLite-compatible mirror of the vehicles table (migration 1.3.0).
+     *
+     * Note: NO unique index on the plate. Plate uniqueness among active vehicles
+     * is an application rule, not a database constraint (approved) — the mirror
+     * reflects that so the integration tests exercise the real behaviour.
+     */
+    protected function createVehiclesTable(): void
+    {
+        $table = $this->wpdb->prefix . 'awm_vehicles';
+
+        $this->wpdb->query(
+            "CREATE TABLE `{$table}` (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch_id INTEGER NOT NULL,
+                customer_id INTEGER NOT NULL,
+                plate_display TEXT NOT NULL DEFAULT '',
+                plate_comparable TEXT NOT NULL DEFAULT '',
+                type TEXT NOT NULL DEFAULT 'car',
+                vin TEXT NULL DEFAULT NULL,
+                make TEXT NULL DEFAULT NULL,
+                model TEXT NULL DEFAULT NULL,
+                model_year INTEGER NULL DEFAULT NULL,
+                color TEXT NULL DEFAULT NULL,
+                status TEXT NOT NULL DEFAULT 'active',
+                notes TEXT NULL,
+                created_at TEXT NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at TEXT NOT NULL DEFAULT '0000-00-00 00:00:00'
+            )"
+        );
+
+        $this->wpdb->query("CREATE INDEX idx_vehicle_branch_plate ON `{$table}` (branch_id, plate_comparable)");
+        $this->wpdb->query("CREATE INDEX idx_vehicle_customer ON `{$table}` (customer_id)");
+    }
+
+    /**
      * Creates an arbitrary scoped table for exercising branch scoping.
      */
     protected function createScopedTable(string $name): void
