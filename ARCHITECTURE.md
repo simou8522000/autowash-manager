@@ -32,7 +32,35 @@ Rules of engagement:
 | **Deprecated** | No longer applies; not replaced. |
 
 > **Open items as of this revision:** none. ADR-011 and ADR-012 were accepted on
-> 2026-07-22; all thirteen ADRs are now binding.
+> 2026-07-22; all binding.
+
+### When something deserves an ADR
+
+An ADR log is only valuable if every entry earns its place. The test is
+longevity: **"will this decision still matter, and be expensive to reverse, two
+years from now?"**
+
+Create or update an ADR only when the decision is hard to reverse *and* touches
+one of:
+
+- overall architecture or a new architectural pattern,
+- dependency direction, or an architectural / module boundary,
+- database or persistence strategy,
+- event or repository strategy,
+- a public extension point or integration strategy,
+- long-term scalability.
+
+If the change could be implemented differently later **without major refactoring
+or a data migration**, it is not an ADR. It belongs in:
+
+| Kind of decision | Home |
+|---|---|
+| New module, migration, repository, tests, fixes, refactors, perf | [`CHANGELOG.md`](CHANGELOG.md) |
+| Mapping, validation, serialization, repository behaviour, testing notes | `docs/modules/<module>.md` |
+| Architecture evolution, new pattern, superseded decision | this document (ADR + [Decision Log](#19-decision-log)) |
+
+When in doubt, ask before minting an ADR. This governance applies to every phase
+unless product overrides it.
 
 ---
 
