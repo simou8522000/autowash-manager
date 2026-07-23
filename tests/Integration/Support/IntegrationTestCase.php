@@ -78,6 +78,43 @@ abstract class IntegrationTestCase extends TestCase
     }
 
     /**
+     * SQLite-compatible mirror of the customers table (migration 1.2.0).
+     *
+     * Called by customer integration tests. The column layout matches the
+     * migration exactly, including the UNIQUE (branch_id, phone) constraint that
+     * enforces the customer identity rule, so behaviour proven here transfers to
+     * MySQL.
+     */
+    protected function createCustomersTable(): void
+    {
+        $table = $this->wpdb->prefix . 'awm_customers';
+
+        $this->wpdb->query(
+            "CREATE TABLE `{$table}` (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                branch_id INTEGER NOT NULL,
+                type TEXT NOT NULL DEFAULT 'individual',
+                display_name TEXT NOT NULL DEFAULT '',
+                first_name TEXT NULL DEFAULT NULL,
+                last_name TEXT NULL DEFAULT NULL,
+                company_name TEXT NULL DEFAULT NULL,
+                phone TEXT NOT NULL DEFAULT '',
+                email TEXT NULL DEFAULT NULL,
+                status TEXT NOT NULL DEFAULT 'active',
+                notes TEXT NULL,
+                marketing_consent INTEGER NOT NULL DEFAULT 0,
+                preferred_language TEXT NULL DEFAULT NULL,
+                created_at TEXT NOT NULL DEFAULT '0000-00-00 00:00:00',
+                updated_at TEXT NOT NULL DEFAULT '0000-00-00 00:00:00'
+            )"
+        );
+
+        $this->wpdb->query(
+            "CREATE UNIQUE INDEX idx_customer_branch_phone ON `{$table}` (branch_id, phone)"
+        );
+    }
+
+    /**
      * Creates an arbitrary scoped table for exercising branch scoping.
      */
     protected function createScopedTable(string $name): void
