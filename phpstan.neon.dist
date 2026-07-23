@@ -24,7 +24,23 @@ parameters:
     bootstrapFiles:
         - tests/phpstan-constants.php
 
-    # No ignoreErrors. Every finding so far has had a real fix; suppressing them
-    # would have hidden a genuine unsound type in the container and two
-    # dynamically-built SQL statements. If an entry is ever added here it must
-    # carry a comment explaining why the code cannot be corrected instead.
+    # ignoreErrors is kept to an absolute minimum, and every entry must document
+    # why the code genuinely cannot be corrected rather than merely silenced.
+    ignoreErrors:
+        # The WordPress stubs type wpdb::prepare()'s first argument as
+        # `literal-string` — a safeguard against interpolating untrusted input
+        # into a query. AbstractRepository::prepare() is the ONE deliberate,
+        # reviewed place that assembles a query from fragments before preparing
+        # it, and it is not a compile-time literal by construction.
+        #
+        # This is safe: the assembled $sql is built only from (a) hard-coded
+        # format strings, (b) backtick-quoted table names sourced from the
+        # Tables registry, never input, and (c) placeholder tokens (%d / %s)
+        # whose VALUES are then bound by prepare(). No caller-supplied data ever
+        # reaches the query structure — only the bound parameters. Making a
+        # generic repository's SQL a literal-string is not possible; centralising
+        # preparation in one audited method is the mitigation.
+        -
+            message: '#Parameter \#1 \$query of method wpdb::prepare\(\) expects literal-string, string given\.#'
+            path: src/Database/Repository/AbstractRepository.php
+            count: 1

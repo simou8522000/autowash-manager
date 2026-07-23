@@ -46,12 +46,16 @@
 		<exclude-pattern>bin/*</exclude-pattern>
 		<exclude-pattern>tests/bootstrap.php</exclude-pattern>
 		<exclude-pattern>tests/phpstan-constants.php</exclude-pattern>
+		<!-- Test shim: deliberately mixes a base-class stub, constants and WP
+		     function fallbacks in one file, like a script. -->
+		<exclude-pattern>tests/Integration/Support/wp-functions.php</exclude-pattern>
 		<exclude-pattern>uninstall.php</exclude-pattern>
 	</rule>
 
 	<rule ref="PSR12.Files.FileHeader">
 		<exclude-pattern>bin/*</exclude-pattern>
 		<exclude-pattern>tests/phpstan-constants.php</exclude-pattern>
+		<exclude-pattern>tests/Integration/Support/wp-functions.php</exclude-pattern>
 		<exclude-pattern>uninstall.php</exclude-pattern>
 	</rule>
 
