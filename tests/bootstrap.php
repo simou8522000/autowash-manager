@@ -71,3 +71,17 @@ if (!function_exists('__')) {
         return $text;
     }
 }
+
+/*
+ * Integration-suite support: the base `wpdb` class and a handful of WordPress
+ * function shims. Loaded here rather than in a test's setUp() because
+ * FakeWpdb extends wpdb and is autoloaded before any setUp() runs, so the base
+ * class must already exist.
+ *
+ * Everything in the shim is guarded by function_exists / class_exists, so it is
+ * inert for the Unit suite, which never references any of it. This deliberately
+ * does not expand the set of WordPress functions the Domain or Application
+ * layers rely on — those layers still run with nothing from WordPress, which is
+ * what the Unit suite proves.
+ */
+require_once __DIR__ . '/Integration/Support/wp-functions.php';
