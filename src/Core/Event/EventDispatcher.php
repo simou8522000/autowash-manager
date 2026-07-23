@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AutoWashManager\Core\Event;
 
 use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Domain\Shared\Event\EventInterface;
 use Throwable;
 
 /**

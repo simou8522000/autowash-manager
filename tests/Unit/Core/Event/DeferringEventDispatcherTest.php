@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Tests\Unit\Core\Event;
 
-use AutoWashManager\Core\Event\AbstractDomainEvent;
+use AutoWashManager\Domain\Shared\Event\AbstractDomainEvent;
 use AutoWashManager\Core\Event\DeferringEventDispatcher;
 use AutoWashManager\Core\Event\EventDispatcherInterface;
-use AutoWashManager\Core\Event\EventInterface;
+use AutoWashManager\Domain\Shared\Event\EventInterface;
 use PHPUnit\Framework\TestCase;
 
 // The recording double and the test event are colocated with the only test

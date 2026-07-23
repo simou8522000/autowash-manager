@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Core\Event;
 
+use AutoWashManager\Domain\Shared\Event\EventInterface;
+
 /**
  * Decorator that buffers events while a database transaction is open.
  *

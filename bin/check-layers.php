@@ -66,11 +66,28 @@ const FORBIDDEN = [
     'Presentation' => ['Infrastructure', 'Database'],
 
     // Core is the innermost shared layer and depends on nothing internal
-    // (ADR-014). It supplies contracts and plumbing that every other layer may
-    // use; it may not reach back out to any of them. The composition root
-    // (Plugin + providers) is exempt, because wiring an interface to its
-    // implementation necessarily means naming both.
+    // (ADR-014), with one documented exception (ADR-017): the event-dispatch
+    // plumbing in Core\Event may reference the Domain event contract in
+    // Domain\Shared\Event, because a dispatcher of domain events must know the
+    // domain event shape, and that is a correct inward (outer→inner) dependency.
+    // The exception is expressed as an allow-list below, not by removing 'Domain'
+    // here, so Core remains forbidden from every Domain aggregate.
     'Core' => ['Domain', 'Application', 'Infrastructure', 'Database', 'Admin', 'Frontend', 'Rest'],
+];
+
+/**
+ * Narrow, per-layer allow-list that overrides FORBIDDEN.
+ *
+ * Each entry permits an importing layer to reference a specific namespace prefix
+ * that its coarse layer rule would otherwise forbid. Kept tiny and explicit: an
+ * allowance is an architectural decision and must trace to an ADR.
+ *
+ * @var array<string, list<string>>
+ */
+const ALLOWED_EXCEPTIONS = [
+    // ADR-017: Core's event dispatcher depends inward on the Domain event
+    // contract. Only the shared-kernel event namespace — never an aggregate.
+    'Core' => [ROOT_NAMESPACE . 'Domain\\Shared\\Event\\'],
 ];
 
 /**
@@ -258,6 +275,13 @@ function checkImport(string $layer, string $import): ?string
 
     if (!in_array($targetSegment, FORBIDDEN[$layer], true)) {
         return null;
+    }
+
+    // A documented, ADR-backed exception can permit an otherwise-forbidden import.
+    foreach (ALLOWED_EXCEPTIONS[$layer] ?? [] as $allowedPrefix) {
+        if (str_starts_with($import, $allowedPrefix)) {
+            return null;
+        }
     }
 
     return match ($layer) {

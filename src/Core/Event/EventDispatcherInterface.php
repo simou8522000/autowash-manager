@@ -4,8 +4,14 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Core\Event;
 
+use AutoWashManager\Domain\Shared\Event\EventInterface;
+
 /**
  * Contract for dispatching domain events to their listeners.
+ *
+ * The dispatcher is plumbing and lives in Core; the events it carries are a
+ * Domain concept. Core therefore depends inward on the Domain event contract
+ * (ADR-017), which is the correct dependency direction.
  *
  * Consumers depend on this interface rather than a concrete dispatcher, which is
  * what allows the transactional and queued implementations to be substituted
