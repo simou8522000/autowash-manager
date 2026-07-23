@@ -9,6 +9,40 @@ While the plugin is pre-1.0 the schema version is tracked separately (see
 
 ## [Unreleased]
 
+### Added — Phase 2: Vehicle vertical slice
+
+The third domain, and the first to use the Application layer. See
+[`docs/modules/vehicle.md`](docs/modules/vehicle.md).
+
+- **Vehicle domain.** `Vehicle` aggregate root with `VehicleStatus`,
+  `VehicleType` (car/suv/truck/van/motorcycle/other), reusing the existing
+  `VehicleId` and `PlateNumber` value objects. Nullable VIN (no value object
+  yet), make/model/colour strings, and a validated model year.
+- **Identity & ownership rules.** `VehicleId` is the only identity; the plate is a
+  lookup key. Branch is immutable; the customer changes only through
+  `transferOwnership()` (which refuses a cross-branch transfer), never by direct
+  id mutation. The plate changes only through `changePlate()`.
+- **Application layer (new).** `VehicleService` orchestrates registration,
+  re-plating, ownership transfer and lifecycle changes, enforces the
+  "no two active vehicles share a plate at a branch" rule in the application
+  layer (not a DB constraint), and wraps every write in a transaction so events
+  are released post-commit.
+- **Domain events.** `VehicleCreated`, `VehicleUpdated`, `VehicleActivated`,
+  `VehicleDeactivated`, and `VehicleOwnershipTransferred` — mirrored to `awm_*`
+  actions, PII-free payloads, dispatched post-commit.
+- **Persistence.** `VehicleRepositoryInterface` (no `delete()`),
+  `WpdbVehicleRepository` (branch-scoped), and `VehicleMapper`. Plate lookups and
+  the duplicate check consider active vehicles only, which lets a deactivated
+  vehicle free its plate for re-use.
+- **Database.** Migration `1.3.0` creates `awm_vehicles`
+  (**schema version → 1.3.0**). No UNIQUE constraint on the plate, by design.
+- **Core.** `Transaction\TransactionInterface`, so the Application layer controls
+  transaction boundaries without depending on the Database layer.
+- **Tests.** Unit coverage for the aggregate and mapper; integration coverage for
+  the repository (branch scoping, active-only plate rules) and the service
+  (duplicate-plate prevention, ownership transfer, post-commit events) against a
+  real SQL engine. 363 tests, 662 assertions.
+
 ### Added — Phase 2: Customer vertical slice
 
 The second complete domain, and the reference for every branch-scoped repository.

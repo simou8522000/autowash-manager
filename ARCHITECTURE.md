@@ -3,8 +3,8 @@
 **Product:** AutoWash Manager — Car Wash Management System for WordPress
 **Document status:** Living document — single source of truth
 **Plugin version:** 0.1.0 (pre-release)
-**Current phase:** Phase 2 — Customer vertical slice (implemented, awaiting review)
-**Schema version:** 1.2.0
+**Current phase:** Phase 2 — Vehicle vertical slice (implemented, awaiting review)
+**Schema version:** 1.3.0
 **Last updated:** 2026-07-23
 
 ---
@@ -1810,8 +1810,11 @@ shipped code. Events carry a scalar payload only and are mirrored to an
 | `CustomerUpdated` | `Customer::{changeName,changePhone,changeEmail,changeNotes,setMarketingConsent,changePreferredLanguage}()` | (none yet) · (future) audit log, marketing sync | **Live** — Phase 2 |
 | `CustomerActivated` | `Customer::activate()` | (none yet) · (future) audit log | **Live** — Phase 2 |
 | `CustomerDeactivated` | `Customer::deactivate()` | (none yet) · (future) audit log, exclude from booking flows | **Live** — Phase 2 |
-| `VehicleCreated` | `VehicleService::create()` | Audit log | Planned — Phase 2 |
-| `VehicleRemoved` | `VehicleService::remove()` | Audit log | Planned — Phase 2 |
+| `VehicleCreated` | `Vehicle::register()` → `WpdbVehicleRepository::save()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `VehicleUpdated` | `Vehicle::{changePlate,changeType,changeVin,changeSpecification,changeNotes}()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `VehicleActivated` | `Vehicle::activate()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `VehicleDeactivated` | `Vehicle::deactivate()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `VehicleOwnershipTransferred` | `Vehicle::transferOwnership()` via `VehicleService` | (none yet) · (future) loyalty re-attribution, ownership-history table | **Live** — Phase 2 |
 | `BookingCreated` | `BookingService::create()` | Customer confirmation · staff alert · audit log · (future) calendar sync, webhook | Planned — Phase 3 |
 | `BookingConfirmed` | `BookingService::confirm()` | Customer confirmation · audit log | Planned — Phase 3 |
 | `BookingRescheduled` | `BookingService::reschedule()` | Customer notification · slot release · audit log | Planned — Phase 3 |
@@ -2664,6 +2667,60 @@ create ADRs only for genuinely new architectural decisions, not implementation.
    format won't match a customer stored `+966502…`. Normalise the search term
    when it looks like a phone. Low effort, deferred to keep the slice focused.
 3. `search()` uses `LIKE '%term%'`, un-indexable; fine at expected volumes.
+
+---
+
+### Phase 2 — Vehicle vertical slice (2026-07-23)
+
+Module documentation: [`docs/modules/vehicle.md`](docs/modules/vehicle.md)
+
+**No new ADRs.** The slice applies existing decisions. Two calls that might look
+new are both applications of existing patterns:
+
+- **Plate is a soft lookup key, not a hard-unique identity.** The "no two active
+  vehicles share a plate" rule is enforced in the Application layer, not by a DB
+  UNIQUE constraint (so legitimate plate re-use over time is not blocked). This
+  was decided and approved in the Vehicle architecture review; it is a module
+  rule recorded in the module doc, not an architecture-wide decision.
+- **`Core\Transaction\TransactionInterface`.** So the new Application layer can
+  control transaction boundaries without depending on Database. This is the same
+  Core-contract inversion as ADR-014 (SchemaUpdaterInterface), not a new pattern.
+
+**Delivered**
+
+- **Domain:** `Vehicle` (aggregate root), `VehicleStatus`, `VehicleType`, reused
+  `VehicleId`/`PlateNumber`, `VehicleRepositoryInterface`, five events, four
+  exceptions.
+- **Application (first use-case layer):** `VehicleService`, `RegisterVehicle`
+  command. Owns cross-aggregate orchestration, the duplicate-active-plate rule,
+  and transaction boundaries.
+- **Infrastructure:** `WpdbVehicleRepository`, `VehicleMapper`.
+- **Database:** migration 1.3.0 (`CreateVehicleTable`) — **schema version → 1.3.0**.
+- **Core:** `TransactionInterface` (contract for the Database `TransactionManager`).
+
+**Firsts for the project**
+
+- **The Application layer is now real.** `VehicleService` is the first use-case
+  service and the template Bookings will follow.
+- **Transactions are used end to end for the first time.** Writes run inside
+  `transactional()`, so events are buffered and released post-commit (ADR-010),
+  finally exercising the Phase 1 machinery in production code.
+
+**Verification:** lint 153 files · layers 108 files · PHPCS **0 errors, 0
+warnings** · PHPStan level 8 (the single documented `ignoreErrors` entry
+unchanged) · PHPUnit **363 tests, 662 assertions** · `composer qa` **exit 0**. No
+skipped tests, no TODOs in production code.
+
+**Technical debt recorded** (in the module doc)
+
+1. MySQL integration coverage (SQLite-backed; project-wide).
+2. Duplicate-plate check-then-write race (no DB constraint, by design).
+3. Plate/`LIKE` search limitations (same family as Customer).
+4. VIN has no value object yet (approved).
+
+**Rule-of-three checkpoint reached.** Branch, Customer and Vehicle now share a
+lifecycle shape. Whether to extract an `AbstractAggregate` is the next
+evaluation — deliberately separate from this slice, awaiting review.
 
 ---
 
