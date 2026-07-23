@@ -6,6 +6,9 @@ namespace AutoWashManager\Domain\Vehicle;
 
 use AutoWashManager\Domain\Branch\BranchId;
 use AutoWashManager\Domain\Customer\CustomerId;
+use AutoWashManager\Domain\Shared\Aggregate\AggregateRoot;
+use AutoWashManager\Domain\Shared\Aggregate\HasTimestamps;
+use AutoWashManager\Domain\Shared\Aggregate\RecordsDomainEvents;
 use AutoWashManager\Domain\Shared\Event\EventInterface;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 use AutoWashManager\Domain\Vehicle\Event\VehicleActivated;
@@ -42,19 +45,17 @@ use DateTimeZone;
  * DEACTIVATED, NEVER DELETED (ADR-018). Events are recorded, not dispatched; the
  * repository releases them after a successful write (ADR-010).
  */
-final class Vehicle
+final class Vehicle implements AggregateRoot
 {
+    use RecordsDomainEvents;
+    use HasTimestamps;
+
     private const MIN_YEAR = 1900;
     private const MAX_YEAR = 2100;
     private const MAX_TEXT_LENGTH = 60;
     private const MAX_COLOR_LENGTH = 40;
     private const MAX_VIN_LENGTH = 17;
     private const MAX_NOTES_LENGTH = 5000;
-
-    /**
-     * @var list<EventInterface>
-     */
-    private array $recordedEvents = [];
 
     private function __construct(
         private ?VehicleId $id,
@@ -69,9 +70,11 @@ final class Vehicle
         private ?string $color,
         private VehicleStatus $status,
         private ?string $notes,
-        private readonly DateTimeImmutable $createdAt,
-        private DateTimeImmutable $updatedAt,
+        DateTimeImmutable $createdAt,
+        DateTimeImmutable $updatedAt,
     ) {
+        $this->createdAt = $createdAt;
+        $this->updatedAt = $updatedAt;
     }
 
     // -----------------------------------------------------------------------
@@ -120,12 +123,12 @@ final class Vehicle
             updatedAt: $timestamp,
         );
 
-        $vehicle->recordedEvents[] = new VehicleCreated(
+        $vehicle->recordThat(new VehicleCreated(
             vehicleId: 0,
             branchId: $branchId->toInt(),
             customerId: $customerId->toInt(),
             type: $type->value,
-        );
+        ));
 
         return $vehicle;
     }
@@ -208,16 +211,19 @@ final class Vehicle
 
         $this->id = $id;
 
-        foreach ($this->recordedEvents as $index => $event) {
+        $newId = $id->toInt();
+        $this->mapRecordedEvents(static function (EventInterface $event) use ($newId): EventInterface {
             if ($event instanceof VehicleCreated) {
-                $this->recordedEvents[$index] = new VehicleCreated(
-                    vehicleId: $id->toInt(),
+                return new VehicleCreated(
+                    vehicleId: $newId,
                     branchId: $event->branchId,
                     customerId: $event->customerId,
                     type: $event->type,
                 );
             }
-        }
+
+            return $event;
+        });
     }
 
     // -----------------------------------------------------------------------
@@ -279,16 +285,6 @@ final class Vehicle
         return $this->notes;
     }
 
-    public function createdAt(): DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function updatedAt(): DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
     public function isActive(): bool
     {
         return $this->status->isActive();
@@ -307,10 +303,10 @@ final class Vehicle
         $this->status = VehicleStatus::Active;
         $this->touch($now);
 
-        $this->recordedEvents[] = new VehicleActivated(
+        $this->recordThat(new VehicleActivated(
             vehicleId: $this->id?->toInt() ?? 0,
             branchId: $this->branchId->toInt(),
-        );
+        ));
     }
 
     public function deactivate(?DateTimeImmutable $now = null): void
@@ -322,10 +318,10 @@ final class Vehicle
         $this->status = VehicleStatus::Inactive;
         $this->touch($now);
 
-        $this->recordedEvents[] = new VehicleDeactivated(
+        $this->recordThat(new VehicleDeactivated(
             vehicleId: $this->id?->toInt() ?? 0,
             branchId: $this->branchId->toInt(),
-        );
+        ));
     }
 
     /**
@@ -371,12 +367,12 @@ final class Vehicle
         $this->touch($now);
 
         // A distinct event, never coalesced into VehicleUpdated.
-        $this->recordedEvents[] = new VehicleOwnershipTransferred(
+        $this->recordThat(new VehicleOwnershipTransferred(
             vehicleId: $this->id?->toInt() ?? 0,
             branchId: $this->branchId->toInt(),
             previousCustomerId: $previousOwner->toInt(),
             newCustomerId: $newOwner->toInt(),
-        );
+        ));
     }
 
     public function changeType(VehicleType $type, ?DateTimeImmutable $now = null): void
@@ -456,58 +452,47 @@ final class Vehicle
     }
 
     // -----------------------------------------------------------------------
-    // Events
-    // -----------------------------------------------------------------------
-
-    /**
-     * @return list<EventInterface>
-     */
-    public function releaseEvents(): array
-    {
-        $events               = $this->recordedEvents;
-        $this->recordedEvents = [];
-
-        return $events;
-    }
-
-    public function hasRecordedEvents(): bool
-    {
-        return $this->recordedEvents !== [];
-    }
-
-    // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
 
     /**
+     * Records a field change, coalescing consecutive changes into a single
+     * update event. Event construction stays here; the buffer plumbing comes
+     * from RecordsDomainEvents.
+     *
      * @param list<string> $fields
      */
     private function recordUpdate(array $fields, ?DateTimeImmutable $now): void
     {
         $this->touch($now);
 
-        foreach ($this->recordedEvents as $index => $event) {
-            if ($event instanceof VehicleUpdated) {
-                $this->recordedEvents[$index] = new VehicleUpdated(
-                    vehicleId: $this->id?->toInt() ?? 0,
-                    branchId: $this->branchId->toInt(),
+        $vehicleId = $this->id?->toInt() ?? 0;
+        $branchId  = $this->branchId->toInt();
+
+        $merged = false;
+        $this->mapRecordedEvents(
+            static function (EventInterface $event) use (&$merged, $fields, $vehicleId, $branchId): EventInterface {
+                if ($merged || !$event instanceof VehicleUpdated) {
+                    return $event;
+                }
+
+                $merged = true;
+
+                return new VehicleUpdated(
+                    vehicleId: $vehicleId,
+                    branchId: $branchId,
                     changedFields: array_values(array_unique([...$event->changedFields, ...$fields])),
                 );
-
-                return;
             }
-        }
-
-        $this->recordedEvents[] = new VehicleUpdated(
-            vehicleId: $this->id?->toInt() ?? 0,
-            branchId: $this->branchId->toInt(),
-            changedFields: $fields,
         );
-    }
 
-    private function touch(?DateTimeImmutable $now): void
-    {
-        $this->updatedAt = self::toUtc($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
+        if (!$merged) {
+            $this->recordThat(new VehicleUpdated(
+                vehicleId: $vehicleId,
+                branchId: $branchId,
+                changedFields: $fields,
+            ));
+        }
     }
 
     /**
@@ -580,10 +565,5 @@ final class Vehicle
         }
 
         return $year;
-    }
-
-    private static function toUtc(DateTimeImmutable $moment): DateTimeImmutable
-    {
-        return $moment->setTimezone(new DateTimeZone('UTC'));
     }
 }
