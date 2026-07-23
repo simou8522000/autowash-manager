@@ -9,6 +9,35 @@ While the plugin is pre-1.0 the schema version is tracked separately (see
 
 ## [Unreleased]
 
+### Added — Phase 2: Customer vertical slice
+
+The second complete domain, and the reference for every branch-scoped repository.
+See [`docs/modules/customer.md`](docs/modules/customer.md).
+
+- **Customer domain.** `Customer` aggregate root with `CustomerStatus`,
+  `CustomerType` (individual/business), and a polymorphic name — `CustomerName`
+  with `PersonName` and `BusinessName` implementations, so a company is never
+  forced into a person-shaped model.
+- **Customer identity.** The phone number is the business identity, unique per
+  branch (`UNIQUE(branch_id, phone)`); `CustomerId` is the stable surrogate key.
+  Different phone formatting can never create a duplicate.
+- **Customer lifecycle.** Create, change name/phone/email/notes, set marketing
+  consent and preferred language, activate and deactivate. Customers are never
+  deleted (ADR-018); legal erasure will be a separate future service.
+- **Domain events.** `CustomerCreated`, `CustomerUpdated`, `CustomerActivated`,
+  `CustomerDeactivated` — mirrored to `awm_*` actions, dispatched post-commit,
+  carrying identifiers only (no PII).
+- **Persistence.** `CustomerRepositoryInterface` (no `delete()`),
+  `WpdbCustomerRepository` — the first production consumer of `AbstractRepository`
+  branch scoping — and `CustomerMapper`, which reassembles the polymorphic name.
+- **Database.** Migration `1.2.0` creates `awm_customers` with `marketing_consent`
+  and `preferred_language` columns from day one (**schema version → 1.2.0**). Tags
+  are deliberately not included; they will be a many-to-many table.
+- **Tests.** Unit coverage for the domain, name value objects and mapper;
+  integration coverage for persistence, phone-duplicate prevention and — the
+  headline — branch scoping isolating two branches' customers. 303 tests, 524
+  assertions.
+
 ### Added — Phase 2: Branch vertical slice
 
 The first complete domain, and the reference implementation for every domain that

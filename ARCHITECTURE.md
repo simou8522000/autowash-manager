@@ -3,8 +3,8 @@
 **Product:** AutoWash Manager — Car Wash Management System for WordPress
 **Document status:** Living document — single source of truth
 **Plugin version:** 0.1.0 (pre-release)
-**Current phase:** Phase 2 — Branch vertical slice (implemented, awaiting review)
-**Schema version:** 1.1.0
+**Current phase:** Phase 2 — Customer vertical slice (implemented, awaiting review)
+**Schema version:** 1.2.0
 **Last updated:** 2026-07-23
 
 ---
@@ -1778,8 +1778,10 @@ shipped code. Events carry a scalar payload only and are mirrored to an
 | `BranchUpdated` | `Branch::{rename,changeSchedule,changeTimezone,changeCurrency,changePhone,changeEmail,changeAddress}()` | (none yet) · (future) audit log | **Live** — Phase 2 |
 | `BranchActivated` | `Branch::activate()` | (none yet) · (future) audit log | **Live** — Phase 2 |
 | `BranchDeactivated` | `Branch::deactivate()` | (none yet) · (future) cancel/reschedule future bookings, remove from public forms | **Live** — Phase 2 |
-| `CustomerRegistered` | `CustomerService::register()` | Welcome notification · audit log · (future) loyalty enrolment | Planned — Phase 2 |
-| `CustomerUpdated` | `CustomerService::update()` | Audit log | Planned — Phase 2 |
+| `CustomerCreated` | `Customer::create()` → `WpdbCustomerRepository::save()` | (none yet) · (future) welcome notification, audit log, loyalty enrolment | **Live** — Phase 2 |
+| `CustomerUpdated` | `Customer::{changeName,changePhone,changeEmail,changeNotes,setMarketingConsent,changePreferredLanguage}()` | (none yet) · (future) audit log, marketing sync | **Live** — Phase 2 |
+| `CustomerActivated` | `Customer::activate()` | (none yet) · (future) audit log | **Live** — Phase 2 |
+| `CustomerDeactivated` | `Customer::deactivate()` | (none yet) · (future) audit log, exclude from booking flows | **Live** — Phase 2 |
 | `VehicleCreated` | `VehicleService::create()` | Audit log | Planned — Phase 2 |
 | `VehicleRemoved` | `VehicleService::remove()` | Audit log | Planned — Phase 2 |
 | `BookingCreated` | `BookingService::create()` | Customer confirmation · staff alert · audit log · (future) calendar sync, webhook | Planned — Phase 3 |
@@ -2581,6 +2583,59 @@ Module documentation: [`docs/modules/branch.md`](docs/modules/branch.md)
 
 - Whether the wash-service catalogue should be a CPT (ADR-001 alternatives) —
   revisited when the Catalog slice begins.
+
+---
+
+### Phase 2 — Customer vertical slice (2026-07-23)
+
+Module documentation: [`docs/modules/customer.md`](docs/modules/customer.md)
+
+**No new ADRs.** The slice applies existing decisions — a deliberate outcome. The
+Branch slice established the aggregate/repository/mapper/migration pattern and
+ADR-018 (deactivate, never delete); Customer follows them. Product direction:
+create ADRs only for genuinely new architectural decisions, not implementation.
+
+**Delivered**
+
+- **Domain:** `Customer` (aggregate root), `CustomerStatus`, `CustomerType`, the
+  polymorphic name (`CustomerName` + `PersonName` + `BusinessName`),
+  `CustomerRepositoryInterface`, four events, two exceptions.
+- **Infrastructure:** `WpdbCustomerRepository`, `CustomerMapper`.
+- **Database:** migration 1.2.0 (`CreateCustomerTable`) — **schema version → 1.2.0**.
+
+**Design decisions of record (applying existing principles)**
+
+- **Two identities.** Phone is the business key (`UNIQUE(branch_id, phone)`);
+  `CustomerId` is the surrogate PK. Phones change; a natural PK would cascade
+  through vehicles and bookings.
+- **Polymorphic name** (product decision #2). A business is not a person with a
+  blank surname; `PersonName` and `BusinessName` are distinct, chosen by
+  `CustomerType`, so invoicing/VAT can grow the business case without disturbing
+  the person case.
+- **Customer is the first production consumer of branch scoping.** The repository
+  fixes the reusable rule: surrogate-key reads are unscoped (the id is globally
+  unique); every collection and business-key query is scoped. Vehicle and Booking
+  copy this.
+- **PII-minimal events.** Customer events carry identifiers and changed field
+  names, never personal data — applying §14.8 and the pattern `BranchUpdated`
+  set.
+- **`AbstractAggregate` deferred** to the rule of three (product decision #4),
+  evaluated after Vehicle.
+- **Tags deferred** — a future many-to-many table, never JSON or a column.
+
+**Verification**
+
+- lint 129 files · layers 89 files · PHPCS 0/0 · PHPStan level 8 (the one
+  documented `ignoreErrors` entry is unchanged) · PHPUnit **303 tests, 524
+  assertions** · `composer qa` **exit 0**.
+
+**Technical debt recorded** (in `docs/modules/customer.md`)
+
+1. MySQL integration coverage (shared with Branch; integration suite is SQLite).
+2. **Phone search matches the stored E.164 form** — searching the local `0502…`
+   format won't match a customer stored `+966502…`. Normalise the search term
+   when it looks like a phone. Low effort, deferred to keep the slice focused.
+3. `search()` uses `LIKE '%term%'`, un-indexable; fine at expected volumes.
 
 ---
 
