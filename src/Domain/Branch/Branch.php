@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Domain\Branch;
 
-use AutoWashManager\Domain\Shared\Event\EventInterface;
 use AutoWashManager\Domain\Branch\Event\BranchActivated;
 use AutoWashManager\Domain\Branch\Event\BranchCreated;
 use AutoWashManager\Domain\Branch\Event\BranchDeactivated;
 use AutoWashManager\Domain\Branch\Event\BranchUpdated;
+use AutoWashManager\Domain\Shared\Aggregate\AggregateRoot;
+use AutoWashManager\Domain\Shared\Aggregate\HasTimestamps;
+use AutoWashManager\Domain\Shared\Aggregate\RecordsDomainEvents;
 use AutoWashManager\Domain\Shared\Currency;
 use AutoWashManager\Domain\Shared\EmailAddress;
+use AutoWashManager\Domain\Shared\Event\EventInterface;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 use AutoWashManager\Domain\Shared\PhoneNumber;
 use AutoWashManager\Domain\Shared\Timezone;
@@ -39,22 +42,18 @@ use DateTimeZone;
  * (rename, changeSchedule, deactivate) rather than setters, so every change has
  * a name and an invariant attached to it.
  *
- * EVENTS ARE RECORDED, NOT DISPATCHED. The entity appends to an internal list;
- * the repository pulls them after a successful write and hands them to the
- * dispatcher. This is what keeps ADR-010's post-commit guarantee true — an
- * entity has no way to know whether its transaction committed, so it must not
- * be the thing that announces it.
+ * EVENTS ARE RECORDED, NOT DISPATCHED. Event recording and the created/updated
+ * timestamps are provided by the shared RecordsDomainEvents and HasTimestamps
+ * traits; identity and lifecycle remain here, specific to this aggregate. The
+ * repository pulls recorded events after a successful write and hands them to
+ * the dispatcher, which keeps ADR-010's post-commit guarantee true.
  */
-final class Branch
+final class Branch implements AggregateRoot
 {
-    private const MAX_NAME_LENGTH = 150;
+    use RecordsDomainEvents;
+    use HasTimestamps;
 
-    /**
-     * Events recorded since the last release, awaiting a successful commit.
-     *
-     * @var list<EventInterface>
-     */
-    private array $recordedEvents = [];
+    private const MAX_NAME_LENGTH = 150;
 
     /**
      * @param list<string> $addressLines
@@ -73,9 +72,11 @@ final class Branch
         private ?string $city,
         private ?string $countryCode,
         private readonly bool $isDefault,
-        private readonly DateTimeImmutable $createdAt,
-        private DateTimeImmutable $updatedAt,
+        DateTimeImmutable $createdAt,
+        DateTimeImmutable $updatedAt,
     ) {
+        $this->createdAt = $createdAt;
+        $this->updatedAt = $updatedAt;
     }
 
     // -----------------------------------------------------------------------
@@ -99,7 +100,7 @@ final class Branch
         bool $isDefault = false,
         ?DateTimeImmutable $now = null,
     ): self {
-        $timestamp = self::normaliseToUtc($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
+        $timestamp = self::toUtc($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
 
         $branch = new self(
             id: null,
@@ -121,14 +122,14 @@ final class Branch
 
         // Recorded now; the identifier is filled in by the repository once the
         // insert has produced one, immediately before the events are released.
-        $branch->recordedEvents[] = new BranchCreated(
+        $branch->recordThat(new BranchCreated(
             branchId: 0,
             slug: $slug->value,
             name: $branch->name,
             currency: $currency->code,
             timezone: $timezone->identifier,
             isDefault: $isDefault,
-        );
+        ));
 
         return $branch;
     }
@@ -174,8 +175,8 @@ final class Branch
             city: $city,
             countryCode: $countryCode,
             isDefault: $isDefault,
-            createdAt: self::normaliseToUtc($createdAt),
-            updatedAt: self::normaliseToUtc($updatedAt),
+            createdAt: self::toUtc($createdAt),
+            updatedAt: self::toUtc($updatedAt),
         );
     }
 
@@ -230,10 +231,11 @@ final class Branch
 
         // Backfill the creation event, which was recorded before the identifier
         // existed. Rewriting it here keeps listeners from receiving a zero.
-        foreach ($this->recordedEvents as $index => $event) {
+        $newId = $id->toInt();
+        $this->mapRecordedEvents(static function (EventInterface $event) use ($newId): EventInterface {
             if ($event instanceof BranchCreated) {
-                $this->recordedEvents[$index] = new BranchCreated(
-                    branchId: $id->toInt(),
+                return new BranchCreated(
+                    branchId: $newId,
                     slug: $event->slug,
                     name: $event->name,
                     currency: $event->currency,
@@ -241,7 +243,9 @@ final class Branch
                     isDefault: $event->isDefault,
                 );
             }
-        }
+
+            return $event;
+        });
     }
 
     // -----------------------------------------------------------------------
@@ -311,16 +315,6 @@ final class Branch
         return $this->isDefault;
     }
 
-    public function createdAt(): DateTimeImmutable
-    {
-        return $this->createdAt;
-    }
-
-    public function updatedAt(): DateTimeImmutable
-    {
-        return $this->updatedAt;
-    }
-
     // -----------------------------------------------------------------------
     // Behaviour
     // -----------------------------------------------------------------------
@@ -363,10 +357,10 @@ final class Branch
         $this->status = BranchStatus::Active;
         $this->touch($now);
 
-        $this->recordedEvents[] = new BranchActivated(
+        $this->recordThat(new BranchActivated(
             branchId: $this->id?->toInt() ?? 0,
             slug: $this->slug->value,
-        );
+        ));
     }
 
     /**
@@ -397,10 +391,10 @@ final class Branch
         $this->status = BranchStatus::Inactive;
         $this->touch($now);
 
-        $this->recordedEvents[] = new BranchDeactivated(
+        $this->recordThat(new BranchDeactivated(
             branchId: $this->id?->toInt() ?? 0,
             slug: $this->slug->value,
-        );
+        ));
     }
 
     /**
@@ -521,67 +515,48 @@ final class Branch
     }
 
     // -----------------------------------------------------------------------
-    // Events
-    // -----------------------------------------------------------------------
-
-    /**
-     * Hands over recorded events and clears the buffer.
-     *
-     * Called by the repository AFTER a successful write. Clearing on release
-     * ensures an event cannot be dispatched twice if the entity is saved again.
-     *
-     * @return list<EventInterface>
-     */
-    public function releaseEvents(): array
-    {
-        $events               = $this->recordedEvents;
-        $this->recordedEvents = [];
-
-        return $events;
-    }
-
-    public function hasRecordedEvents(): bool
-    {
-        return $this->recordedEvents !== [];
-    }
-
-    // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
 
     /**
+     * Records a field change, merging into a pending update event rather than
+     * emitting one per field so a multi-field save produces a single
+     * notification. Event construction stays here; the buffer plumbing
+     * (mapRecordedEvents, recordThat) comes from RecordsDomainEvents.
+     *
      * @param list<string> $fields
      */
     private function recordUpdate(array $fields, ?DateTimeImmutable $now): void
     {
         $this->touch($now);
 
-        // Merge into a pending update event rather than emitting one per field,
-        // so a multi-field save produces a single notification.
-        foreach ($this->recordedEvents as $index => $event) {
-            if ($event instanceof BranchUpdated) {
-                $this->recordedEvents[$index] = new BranchUpdated(
-                    branchId: $this->id?->toInt() ?? 0,
-                    slug: $this->slug->value,
+        $branchId = $this->id?->toInt() ?? 0;
+        $slug     = $this->slug->value;
+
+        $merged = false;
+        $this->mapRecordedEvents(
+            static function (EventInterface $event) use (&$merged, $fields, $branchId, $slug): EventInterface {
+                if ($merged || !$event instanceof BranchUpdated) {
+                    return $event;
+                }
+
+                $merged = true;
+
+                return new BranchUpdated(
+                    branchId: $branchId,
+                    slug: $slug,
                     changedFields: array_values(array_unique([...$event->changedFields, ...$fields])),
                 );
-
-                return;
             }
+        );
+
+        if (!$merged) {
+            $this->recordThat(new BranchUpdated(
+                branchId: $branchId,
+                slug: $slug,
+                changedFields: $fields,
+            ));
         }
-
-        $this->recordedEvents[] = new BranchUpdated(
-            branchId: $this->id?->toInt() ?? 0,
-            slug: $this->slug->value,
-            changedFields: $fields,
-        );
-    }
-
-    private function touch(?DateTimeImmutable $now): void
-    {
-        $this->updatedAt = self::normaliseToUtc(
-            $now ?? new DateTimeImmutable('now', new DateTimeZone('UTC'))
-        );
     }
 
     /**
@@ -603,15 +578,5 @@ final class Branch
         }
 
         return $trimmed;
-    }
-
-    /**
-     * All timestamps are UTC (ARCHITECTURE.md §10.5). Input in another zone is
-     * converted rather than rejected, so a caller cannot accidentally store a
-     * local time.
-     */
-    private static function normaliseToUtc(DateTimeImmutable $moment): DateTimeImmutable
-    {
-        return $moment->setTimezone(new DateTimeZone('UTC'));
     }
 }
