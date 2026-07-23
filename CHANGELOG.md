@@ -9,6 +9,16 @@ While the plugin is pre-1.0 the schema version is tracked separately (see
 
 ## [Unreleased]
 
+### Changed — Aggregate infrastructure extracted (ADR-020)
+
+- **Shared aggregate infrastructure by composition.** Added
+  `Domain\Shared\Aggregate\RecordsDomainEvents` and `HasTimestamps` traits and an
+  `AggregateRoot` marker interface, and adopted them in Branch, Customer and
+  Vehicle. The extraction covers only the byte-identical event buffer and
+  created/updated timestamps; identity stays typed per aggregate and lifecycle
+  stays per aggregate (see ADR-020). Pure refactoring — zero functional change,
+  no public API/event/schema change, all 363 tests unchanged and green.
+
 ### Added — Phase 2: Vehicle vertical slice
 
 The third domain, and the first to use the Application layer. See

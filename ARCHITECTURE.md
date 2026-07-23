@@ -3,7 +3,7 @@
 **Product:** AutoWash Manager — Car Wash Management System for WordPress
 **Document status:** Living document — single source of truth
 **Plugin version:** 0.1.0 (pre-release)
-**Current phase:** Phase 2 — Vehicle vertical slice (implemented, awaiting review)
+**Current phase:** Phase 2 — aggregate-infrastructure refactor (implemented, awaiting review)
 **Schema version:** 1.3.0
 **Last updated:** 2026-07-23
 
@@ -1269,6 +1269,76 @@ future format be recognised and upgraded on read.
 - JSON integrity depends on the serializer. Mitigated: decoding is defensive
   (malformed content → a closed schedule plus a logged warning, never a fatal),
   and the round trip is covered by unit tests.
+
+---
+
+### ADR-020 — Shared aggregate infrastructure by composition, not a base class
+
+**Status:** Accepted
+**Date:** 2026-07-23
+**Phase:** 2 (post-Vehicle refactor)
+
+**Decision**
+
+Every aggregate root composes two traits and implements one marker interface,
+all in `Domain\Shared\Aggregate`:
+
+| Element | Provides |
+|---|---|
+| `RecordsDomainEvents` (trait) | the event buffer; `releaseEvents()`, `hasRecordedEvents()`; and the `recordThat()` / `mapRecordedEvents()` plumbing |
+| `HasTimestamps` (trait) | `createdAt` (readonly) / `updatedAt`, their accessors, `touch()`, `toUtc()` |
+| `AggregateRoot` (interface) | a marker declaring only the event-release surface |
+
+Extraction was deferred until three aggregates existed (Branch, Customer,
+Vehicle) and performed only once the shape was proven identical.
+
+**What the abstraction contains:** only pure, domain-free infrastructure — the
+event buffer and the timestamp pair — that was byte-identical across all three
+aggregates.
+
+**What it deliberately excludes** (this boundary is the decision):
+
+- **Identity** — each aggregate keeps its own typed id (`BranchId` ≠
+  `CustomerId` ≠ `VehicleId`) and its own `assignId()`. A shared, untyped
+  identity would regress the type safety typed IDs exist to provide.
+- **Lifecycle** — activate/deactivate, status enums, state machines, transition
+  guards. Booking's five-state lifecycle (Scheduled → InProgress → Completed /
+  Cancelled / NoShow) is the proof: it does not resemble activate/deactivate, so
+  any shared lifecycle would be dead weight or a straitjacket.
+- **Event construction** — which event class an aggregate emits, and its
+  payload, stay in the aggregate. The traits only move buffered events around;
+  aggregates supply the mapper.
+
+**Reason**
+
+The reasoning is the aggregate-infrastructure review. Traits (composition) were
+chosen over an `AbstractAggregateRoot` base class for three reasons: PHP single
+inheritance is not spent; typed identity is preserved by *not* extracting it;
+and a base class is a standing invitation for lifecycle and business behaviour to
+creep in over the years, which is exactly what turns a shared root into a god
+class. A trait pair that contains only a buffer and two timestamps has nothing
+for domain logic to accrete onto.
+
+This is recorded as an ADR — rather than only a changelog entry — because it
+introduces a **new architectural pattern that every current and future aggregate
+follows** (Booking, Employee, ServiceItem, Payment, Loyalty…), which is squarely
+within the ADR admission criteria.
+
+**Alternatives considered**
+
+| Alternative | Why rejected |
+|---|---|
+| `AbstractAggregateRoot` base class (events + timestamps + typed identity) | Spends single inheritance; forces constructor-promotion changes; invites lifecycle creep. The extra identity DRY does not justify it. |
+| Identity in a trait | A trait cannot preserve the distinct id types — it would type everything as `AbstractId`, regressing safety. |
+| No extraction | Leaves a fourth duplicate at Booking; the rule of three has genuinely been met. |
+
+**Trade-offs**
+
+- Identity scaffolding (`id()`, `requireId()`, `isPersisted()`, `assignId()`)
+  remains lightly duplicated per aggregate — a deliberate trade to keep typed IDs
+  and constructor clarity.
+- The timestamp constructor parameters are de-promoted (the trait owns the
+  properties), a small verbosity cost in each constructor.
 
 ---
 
@@ -2721,6 +2791,39 @@ skipped tests, no TODOs in production code.
 **Rule-of-three checkpoint reached.** Branch, Customer and Vehicle now share a
 lifecycle shape. Whether to extract an `AbstractAggregate` is the next
 evaluation — deliberately separate from this slice, awaiting review.
+
+---
+
+### Aggregate-infrastructure refactor (2026-07-23)
+
+**New decision**
+
+| ADR | Decision |
+|---|---|
+| ADR-020 | Shared aggregate infrastructure by composition (traits + marker), not a base class |
+
+**What changed**
+
+Three shared pieces added in `Domain\Shared\Aggregate` — `RecordsDomainEvents`,
+`HasTimestamps`, `AggregateRoot` — and adopted by Branch, Customer and Vehicle,
+one at a time with a full green pipeline after each. The extraction covers only
+the byte-identical event buffer and timestamp pair. Identity (typed per
+aggregate) and lifecycle (per aggregate) were deliberately left out — see
+ADR-020 for the boundary and the reasoning.
+
+**Nature of the change:** pure refactoring, zero functional change. No test
+assertion changed; the existing suite was the safety net (any red would have
+signalled altered behaviour). No public API, event, schema or migration change.
+
+**Verification:** lint 156 files · layers 111 files · PHPCS 0/0 · PHPStan level 8
+· PHPUnit **363 tests, 662 assertions** · `composer qa` **exit 0** after each of
+the three aggregate refactors.
+
+**Impact on future aggregates:** Booking and every later aggregate compose the
+two traits and implement the marker, inheriting consistent event/timestamp
+handling with no boilerplate, while keeping their own typed identity and their
+own lifecycle. Booking's state machine is precisely why lifecycle was not
+shared.
 
 ---
 
