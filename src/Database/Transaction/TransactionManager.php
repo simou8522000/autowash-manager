@@ -6,6 +6,7 @@ namespace AutoWashManager\Database\Transaction;
 
 use AutoWashManager\Core\Event\DeferringEventDispatcher;
 use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Core\Transaction\TransactionInterface;
 use Throwable;
 use wpdb;
 
@@ -27,7 +28,7 @@ use wpdb;
  * Transactions require InnoDB. MyISAM silently ignores them, which is worse than
  * failing — so the engine is asserted at migration time (see Schema\Tables).
  */
-final class TransactionManager
+final class TransactionManager implements TransactionInterface
 {
     private int $depth = 0;
 
