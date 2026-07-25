@@ -1,52 +1,35 @@
-AutoWash Manager — Proprietary Commercial License
-==================================================
+AutoWash Manager — Proprietary Software License
+===============================================
 
-PLACEHOLDER — TO BE FINALIZED BY THE LICENSOR'S LEGAL COUNSEL BEFORE DISTRIBUTION.
+Copyright (c) 2026 Web Astra. All rights reserved.
 
-Copyright (c) 2026 AutoWash. All rights reserved.
+AutoWash Manager (the "Software") is proprietary software owned by Web Astra
+(the "Licensor"). The Software is licensed, not sold.
 
-This software and its accompanying files (the "Software") are the proprietary and
-confidential property of AutoWash (the "Licensor"). The Software is licensed, not
-sold. It is NOT released under the GNU General Public License or any other open
-source license.
-
-The plugin header declares "License: Proprietary". This document is the
-authoritative statement of that license and MUST be replaced with the Licensor's
-final, legally reviewed End User License Agreement (EULA) prior to public or
-commercial release. The bracketed terms below are placeholders.
-
-1. Grant of License
-   Subject to payment of the applicable fees and to the terms of this Agreement,
-   the Licensor grants the purchaser (the "Licensee") a non-exclusive,
-   non-transferable license to install and use the Software on the number of
-   WordPress sites permitted by the purchased plan [SPECIFY LICENSE TIER / SITE
-   COUNT].
+1. Reservation of Rights
+   All right, title, and interest in and to the Software, including all
+   intellectual property rights, remain the exclusive property of Web Astra.
+   All rights are reserved.
 
 2. Restrictions
-   The Licensee may NOT, except as expressly permitted by law or this Agreement:
-   (a) resell, sublicense, rent, lease, or distribute the Software;
-   (b) remove or alter any proprietary notices;
-   (c) reverse engineer, decompile, or disassemble the Software except to the
-       extent such restriction is prohibited by applicable law.
+   Except to the extent that applicable law expressly permits otherwise, and
+   without the prior written permission of Web Astra, no person may copy,
+   reproduce, distribute, publish, resell, rent, lease, sublicense, or otherwise
+   transfer the Software; modify, adapt, or create derivative works of the
+   Software; or reverse engineer, decompile, or disassemble the Software.
 
-3. Ownership
-   The Licensor retains all right, title, and interest in and to the Software,
-   including all intellectual property rights.
+3. No Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT, TO THE MAXIMUM EXTENT
+   PERMITTED BY APPLICABLE LAW.
 
-4. Updates and Support
-   Updates and support are provided according to the purchased plan and the
-   Licensor's then-current policy [SPECIFY SUPPORT TERMS / DURATION].
+4. Limitation of Liability
+   TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, WEB ASTRA SHALL NOT BE
+   LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT,
+   OR OTHERWISE, ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE
+   USE OF OR OTHER DEALINGS IN THE SOFTWARE.
 
-5. Warranty and Liability
-   THE SOFTWARE IS PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND, TO THE MAXIMUM
-   EXTENT PERMITTED BY APPLICABLE LAW. [SPECIFY WARRANTY AND LIMITATION-OF-
-   LIABILITY TERMS IN ACCORDANCE WITH THE GOVERNING JURISDICTION.]
-
-6. Termination
-   This license terminates automatically if the Licensee breaches any term.
-   Upon termination the Licensee must cease all use and destroy all copies.
-
-7. Governing Law
-   This Agreement is governed by the laws of [SPECIFY JURISDICTION].
-
-For licensing enquiries, contact: [SPECIFY CONTACT EMAIL / URL].
+Licensing enquiries:
+https://web-astra.com
+support@web-astra.com
