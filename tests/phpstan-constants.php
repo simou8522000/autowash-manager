@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @package AutoWashManager
  */
 
-define('AWM_VERSION', '0.1.0');
+define('AWM_VERSION', '1.0.0');
 define('AWM_PLUGIN_FILE', __FILE__);
 define('AWM_PLUGIN_DIR', __DIR__ . '/');
 define('AWM_PLUGIN_URL', 'https://example.test/wp-content/plugins/autowash-manager/');

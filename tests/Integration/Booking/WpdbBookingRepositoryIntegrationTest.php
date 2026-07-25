@@ -59,7 +59,6 @@ final class WpdbBookingRepositoryIntegrationTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->createBookingTables();
 
         $this->committed = new RecordingDispatcher();
         $deferring       = new DeferringEventDispatcher($this->committed);

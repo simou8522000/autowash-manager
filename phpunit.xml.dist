@@ -21,8 +21,15 @@
         </testsuite>
 
         <!--
-            Integration tests require a WordPress test installation and a database.
-            Skipped automatically when the environment is unavailable.
+            Integration tests run real SQL against a real engine through a
+            wpdb-compatible adapter (Tests\Integration\Support\FakeWpdb). They
+            need no WordPress installation and no external database: the adapter
+            opens an in-memory SQLite connection, so the suite always runs and is
+            never skipped.
+
+            That also states the limit. MySQL-specific behaviour — collation,
+            index plans, DATETIME and strict-mode edge cases — is NOT covered
+            here, because SQLite is what these tests execute against.
         -->
         <testsuite name="Integration">
             <directory>tests/Integration</directory>

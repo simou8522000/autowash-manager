@@ -229,19 +229,11 @@ final class Booking implements AggregateRoot
 
         $this->id = $id;
 
-        $newId = $id->toInt();
-        $this->mapRecordedEvents(static function (EventInterface $event) use ($newId): EventInterface {
-            if ($event instanceof BookingCreated) {
-                return new BookingCreated(
-                    bookingId: $newId,
-                    branchId: $event->branchId,
-                    customerId: $event->customerId,
-                    vehicleId: $event->vehicleId,
-                );
-            }
-
-            return $event;
-        });
+        // Every buffered event, not only the creation one: an aggregate mutated
+        // before its first save has recorded those events with a placeholder id
+        // too. The rule lives in AggregateIdBackfill so it holds identically for
+        // every aggregate.
+        $this->backfillAggregateId($id->toInt());
     }
 
     // -----------------------------------------------------------------------

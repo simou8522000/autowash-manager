@@ -1,13 +1,13 @@
 <?php
 /**
  * Plugin Name:       AutoWash Manager
- * Plugin URI:        https://example.com/autowash-manager
+ * Plugin URI:        https://web-astra.com/autowash-manager
  * Description:       Premium Car Wash Management System for WordPress — bookings, customers, vehicles and operations.
- * Version:           0.1.0
+ * Version:           1.0.0
  * Requires at least: 6.4
  * Requires PHP:      8.2
  * Author:            AutoWash
- * Author URI:        https://example.com
+ * Author URI:        https://web-astra.com
  * License:           Proprietary
  * Text Domain:       autowash-manager
  * Domain Path:       /languages
@@ -49,7 +49,7 @@ if (defined('AWM_VERSION')) {
     return;
 }
 
-define('AWM_VERSION', '0.1.0');
+define('AWM_VERSION', '1.0.0');
 define('AWM_PLUGIN_FILE', __FILE__);
 define('AWM_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('AWM_PLUGIN_URL', plugin_dir_url(__FILE__));

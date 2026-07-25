@@ -25,10 +25,11 @@ namespace AutoWashManager\Domain\Branch;
  * answering the question requires querying bookings and payments, which live in
  * layers the Domain must not reach into. The interface is the seam.
  *
- * Phase 2 ships NoFinancialRecordsGuard, which always permits the change
- * because no financial tables exist yet. When bookings arrive, an
- * infrastructure-backed implementation replaces it in the container and every
- * call site is protected without modification.
+ * That seam has now done its job. Phase 2 shipped NoFinancialRecordsGuard, which
+ * permitted every change because no financial tables existed yet. When Booking
+ * landed it was replaced by the infrastructure-backed
+ * BookingBackedCurrencyChangeGuard — a one-line binding change in BranchProvider,
+ * with every call site protected without modification, exactly as intended.
  */
 interface CurrencyChangeGuardInterface
 {

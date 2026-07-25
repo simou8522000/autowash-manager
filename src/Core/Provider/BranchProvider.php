@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Core\Provider;
 
+use AutoWashManager\Application\Branch\BranchService;
 use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Transaction\TransactionInterface;
 use AutoWashManager\Core\Event\EventDispatcherInterface;
 use AutoWashManager\Core\Logging\LoggerInterface;
+use AutoWashManager\Domain\Booking\BookingRepositoryInterface;
 use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
 use AutoWashManager\Domain\Branch\CurrencyChangeGuardInterface;
-use AutoWashManager\Domain\Branch\NoFinancialRecordsGuard;
+use AutoWashManager\Infrastructure\Persistence\Branch\BookingBackedCurrencyChangeGuard;
 use AutoWashManager\Infrastructure\Persistence\Branch\BranchMapper;
 use AutoWashManager\Infrastructure\Persistence\Branch\WeeklyScheduleSerializer;
 use AutoWashManager\Infrastructure\Persistence\Branch\WpdbBranchRepository;
@@ -53,14 +56,31 @@ final class BranchProvider extends AbstractServiceProvider
 
         $container->alias(BranchRepositoryInterface::class, WpdbBranchRepository::class);
 
-        // Phase 2 guard: no financial records can exist yet, so every currency
-        // change is permitted. Replaced by a booking-aware implementation when
-        // the payment domain lands — the alias is the only line that changes.
+        // Bookings now store money, so a branch that has taken any booking may no
+        // longer change currency. This replaced NoFinancialRecordsGuard, whose
+        // "no financial tables exist yet" premise expired when Booking shipped.
+        // Exactly as the interface anticipated, only the binding changed — no
+        // call site moved.
         $container->singleton(
-            NoFinancialRecordsGuard::class,
-            static fn (): NoFinancialRecordsGuard => new NoFinancialRecordsGuard()
+            BookingBackedCurrencyChangeGuard::class,
+            static fn (Container $c): BookingBackedCurrencyChangeGuard
+                => new BookingBackedCurrencyChangeGuard(
+                    $c->get(BookingRepositoryInterface::class)
+                )
         );
 
-        $container->alias(CurrencyChangeGuardInterface::class, NoFinancialRecordsGuard::class);
+        $container->alias(CurrencyChangeGuardInterface::class, BookingBackedCurrencyChangeGuard::class);
+
+        // Branch shipped without an Application layer; the admin screens are its
+        // first caller. Same shape as every other module: the service takes
+        // Domain contracts plus the Core transaction boundary, never a concrete.
+        $container->singleton(
+            BranchService::class,
+            static fn (Container $c): BranchService => new BranchService(
+                $c->get(BranchRepositoryInterface::class),
+                $c->get(CurrencyChangeGuardInterface::class),
+                $c->get(TransactionInterface::class)
+            )
+        );
     }
 }

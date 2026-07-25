@@ -39,7 +39,6 @@ final class WpdbVehicleRepositoryIntegrationTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->createVehiclesTable();
 
         $this->events     = new RecordingDispatcher();
         $this->repository = new WpdbVehicleRepository(

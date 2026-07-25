@@ -35,8 +35,10 @@ use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\Exception\CustomerNotFoundException;
 use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Shared\Currency;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 use AutoWashManager\Domain\Shared\Money;
+use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
 use AutoWashManager\Domain\Shared\Timezone;
 use AutoWashManager\Domain\Vehicle\Exception\VehicleNotFoundException;
@@ -694,6 +696,318 @@ final class BookingServiceTest extends TestCase
     }
 
     // ---------------------------------------------------------------------
+    // persistIfChanged
+    //
+    // Every status transition either changes the status or throws, so those
+    // always have an event to release. reschedule() and replaceLines() are the
+    // two that can legitimately do nothing — and save() re-synchronises the child
+    // line rows, so a no-op write would delete and reinsert every line to store
+    // identical data.
+    // ---------------------------------------------------------------------
+
+    public function testReschedulingToTheSameInstantWritesNothing(): void
+    {
+        $id = $this->seedScheduled();
+
+        $savesBefore = $this->bookings->saveCount;
+
+        $this->service->reschedule(new RescheduleBooking($id, $this->start()), $this->now());
+
+        $this->assertSame($savesBefore, $this->bookings->saveCount);
+        $this->assertSame(0, $this->transaction->started);
+    }
+
+    public function testAnUnchangedLineUpWritesNothing(): void
+    {
+        $id = $this->seedScheduled();
+
+        $savesBefore = $this->bookings->saveCount;
+
+        // The same line the booking was seeded with.
+        $this->service->replaceLines(new ReplaceBookingLines($id, [$this->line()]), $this->now());
+
+        $this->assertSame($savesBefore, $this->bookings->saveCount);
+        $this->assertSame(0, $this->transaction->started);
+    }
+
+    public function testANoOpRescheduleReleasesNoEvent(): void
+    {
+        // Nothing happened, so nothing may be announced.
+        $id = $this->seedScheduled();
+
+        $this->service->reschedule(new RescheduleBooking($id, $this->start()), $this->now());
+
+        $this->assertSame([], $this->bookings->released);
+    }
+
+    public function testARealRescheduleStillWrites(): void
+    {
+        // The guard must not swallow a genuine change.
+        $id = $this->seedScheduled();
+
+        $savesBefore = $this->bookings->saveCount;
+
+        $this->service->reschedule(
+            new RescheduleBooking($id, new DateTimeImmutable('2026-08-02 14:00:00', new DateTimeZone('UTC'))),
+            $this->now()
+        );
+
+        $this->assertSame($savesBefore + 1, $this->bookings->saveCount);
+        $this->assertSame(1, $this->transaction->committed);
+    }
+
+    public function testARealLineChangeStillWrites(): void
+    {
+        $id = $this->seedScheduled();
+
+        $savesBefore = $this->bookings->saveCount;
+
+        $this->service->replaceLines(
+            new ReplaceBookingLines($id, [$this->line(minorUnits: 9999)]),
+            $this->now()
+        );
+
+        $this->assertSame($savesBefore + 1, $this->bookings->saveCount);
+    }
+
+    // ---------------------------------------------------------------------
+    // Reading
+    //
+    // The read API exists so the admin screens never hold a repository. What is
+    // asserted is that it delegates, scopes and filters; how rows are fetched
+    // belongs to the repository's own integration suite.
+    // ---------------------------------------------------------------------
+
+    public function testBookingsAreListedForTheBranchThatWasAsked(): void
+    {
+        $this->seedScheduled();
+        $this->seedAt(self::OTHER_BRANCH, 501);
+
+        $listed = $this->service->list(BranchId::fromInt(self::BRANCH), Pagination::of(20));
+
+        $this->assertCount(1, $listed->items);
+        $this->assertSame('BK-000500', $listed->items[0]->reference()->value);
+    }
+
+    public function testCancelledBookingsAreListedToo(): void
+    {
+        // They are the branch's record of what did not happen; hiding them would
+        // misreport the day.
+        $id = $this->seedScheduled();
+        $this->service->cancel(new CancelBooking($id), $this->now());
+
+        $listed = $this->service->list(BranchId::fromInt(self::BRANCH), Pagination::of(20));
+
+        $this->assertCount(1, $listed->items);
+        $this->assertSame(BookingStatus::Cancelled, $listed->items[0]->status());
+    }
+
+    public function testScheduledBetweenFiltersOnTheWindowStart(): void
+    {
+        $this->seedScheduled();
+
+        $inRange = $this->service->scheduledBetween(
+            BranchId::fromInt(self::BRANCH),
+            [],
+            DateRange::between(
+                new DateTimeImmutable('2026-08-01 00:00:00', new DateTimeZone('UTC')),
+                new DateTimeImmutable('2026-08-01 23:59:59', new DateTimeZone('UTC'))
+            ),
+            Pagination::of(20)
+        );
+
+        $this->assertCount(1, $inRange->items);
+    }
+
+    public function testScheduledBetweenExcludesWhatFallsOutsideTheRange(): void
+    {
+        $this->seedScheduled();
+
+        $outOfRange = $this->service->scheduledBetween(
+            BranchId::fromInt(self::BRANCH),
+            [],
+            DateRange::between(
+                new DateTimeImmutable('2026-09-01 00:00:00', new DateTimeZone('UTC')),
+                new DateTimeImmutable('2026-09-30 23:59:59', new DateTimeZone('UTC'))
+            ),
+            Pagination::of(20)
+        );
+
+        $this->assertCount(0, $outOfRange->items);
+    }
+
+    public function testScheduledBetweenFiltersByStatus(): void
+    {
+        $id = $this->seedScheduled();
+        $this->service->start(new StartBooking($id), $this->now());
+
+        $range = DateRange::between(
+            new DateTimeImmutable('2026-08-01 00:00:00', new DateTimeZone('UTC')),
+            new DateTimeImmutable('2026-08-01 23:59:59', new DateTimeZone('UTC'))
+        );
+
+        $this->assertCount(
+            1,
+            $this->service->scheduledBetween(
+                BranchId::fromInt(self::BRANCH),
+                [BookingStatus::InProgress],
+                $range,
+                Pagination::of(20)
+            )->items
+        );
+
+        $this->assertCount(
+            0,
+            $this->service->scheduledBetween(
+                BranchId::fromInt(self::BRANCH),
+                [BookingStatus::Scheduled],
+                $range,
+                Pagination::of(20)
+            )->items
+        );
+    }
+
+    public function testAnEmptyStatusListMeansAnyStatus(): void
+    {
+        // The filter is absent, not empty.
+        $id = $this->seedScheduled();
+        $this->service->cancel(new CancelBooking($id), $this->now());
+
+        $found = $this->service->scheduledBetween(
+            BranchId::fromInt(self::BRANCH),
+            [],
+            DateRange::between(
+                new DateTimeImmutable('2026-08-01 00:00:00', new DateTimeZone('UTC')),
+                new DateTimeImmutable('2026-08-01 23:59:59', new DateTimeZone('UTC'))
+            ),
+            Pagination::of(20)
+        );
+
+        $this->assertCount(1, $found->items);
+    }
+
+    public function testABookingIsFoundByItsReference(): void
+    {
+        $this->seedScheduled();
+
+        $found = $this->service->findByReference(
+            BranchId::fromInt(self::BRANCH),
+            BookingReference::fromString('BK-000500')
+        );
+
+        $this->assertNotNull($found);
+        $this->assertSame(500, $found->requireId()->toInt());
+    }
+
+    public function testAnUnknownReferenceYieldsNull(): void
+    {
+        // Null rather than an exception: an operator mistyping a reference is a
+        // miss, not a fault.
+        $this->assertNull(
+            $this->service->findByReference(
+                BranchId::fromInt(self::BRANCH),
+                BookingReference::fromString('BK-999999')
+            )
+        );
+    }
+
+    public function testAReferenceLookupIsScopedToItsBranch(): void
+    {
+        // References are numbered per branch, so the same one may exist at two.
+        $this->seedScheduled();
+
+        $this->assertNull(
+            $this->service->findByReference(
+                BranchId::fromInt(self::OTHER_BRANCH),
+                BookingReference::fromString('BK-000500')
+            )
+        );
+    }
+
+    public function testACustomersHistoryIsListed(): void
+    {
+        $this->seedScheduled();
+
+        $history = $this->service->listForCustomer(
+            BranchId::fromInt(self::BRANCH),
+            CustomerId::fromInt(self::CUSTOMER),
+            Pagination::of(20)
+        );
+
+        $this->assertCount(1, $history->items);
+    }
+
+    public function testAnotherCustomersHistoryIsNotReturned(): void
+    {
+        $this->seedScheduled();
+
+        $history = $this->service->listForCustomer(
+            BranchId::fromInt(self::BRANCH),
+            CustomerId::fromInt(self::CUSTOMER + 99),
+            Pagination::of(20)
+        );
+
+        $this->assertCount(0, $history->items);
+    }
+
+    public function testAVehiclesHistoryIsListed(): void
+    {
+        $this->seedScheduled();
+
+        $history = $this->service->listForVehicle(
+            BranchId::fromInt(self::BRANCH),
+            VehicleId::fromInt(self::VEHICLE),
+            Pagination::of(20)
+        );
+
+        $this->assertCount(1, $history->items);
+    }
+
+    public function testGetLoadsASingleBooking(): void
+    {
+        $id = $this->seedScheduled();
+
+        $this->assertSame('BK-000500', $this->service->get($id)->reference()->value);
+    }
+
+    public function testGetRefusesAnIdentifierThatDoesNotExist(): void
+    {
+        $this->expectException(BookingNotFoundException::class);
+
+        $this->service->get(BookingId::fromInt(404));
+    }
+
+    public function testReadingOpensNoTransaction(): void
+    {
+        // A read is not a write boundary; opening one would be a round trip
+        // bought for nothing.
+        $this->seedScheduled();
+
+        $before = $this->transaction->started;
+
+        $this->service->list(BranchId::fromInt(self::BRANCH), Pagination::of(20));
+        $this->service->listForCustomer(
+            BranchId::fromInt(self::BRANCH),
+            CustomerId::fromInt(self::CUSTOMER),
+            Pagination::of(20)
+        );
+        $this->service->findByReference(
+            BranchId::fromInt(self::BRANCH),
+            BookingReference::fromString('BK-000500')
+        );
+
+        $this->assertSame($before, $this->transaction->started);
+    }
+
+    public function testTheServiceExposesNoFreeTextSearch(): void
+    {
+        // A booking has no name to search; its lookup key is the reference, and
+        // findByReference() answers that exactly. A LIKE scan would need a joined
+        // read model the repository does not offer.
+        $this->assertFalse(method_exists(BookingService::class, 'search'));
+    }
+
+    // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------
 
@@ -785,6 +1099,30 @@ final class BookingServiceTest extends TestCase
     private function seedScheduled(): BookingId
     {
         return $this->seedWithStatus(BookingStatus::Scheduled);
+    }
+
+    /**
+     * A persisted, Scheduled booking at another branch, for scoping assertions.
+     */
+    private function seedAt(int $branchId, int $bookingId): BookingId
+    {
+        $booking = Booking::reconstitute(
+            id: BookingId::fromInt($bookingId),
+            branchId: BranchId::fromInt($branchId),
+            customerId: CustomerId::fromInt(self::CUSTOMER),
+            vehicleId: VehicleId::fromInt(self::VEHICLE),
+            reference: BookingReference::fromString('BK-000' . $bookingId),
+            status: BookingStatus::Scheduled,
+            start: $this->start(),
+            notes: null,
+            lines: [$this->line()],
+            createdAt: $this->now(),
+            updatedAt: $this->now(),
+        );
+
+        $this->bookings->seed($booking);
+
+        return $booking->requireId();
     }
 
     private function seedWithStatus(BookingStatus $status): BookingId

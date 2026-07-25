@@ -7,18 +7,22 @@ namespace AutoWashManager\Domain\Branch;
 /**
  * Permits every currency change.
  *
- * Correct for Phase 2 and no longer: no bookings, payments or invoices exist,
- * so no branch can have financial history.
+ * NO LONGER BOUND IN THE CONTAINER, AND MUST NOT BE. Its premise — that no
+ * bookings, payments or invoices exist, so no branch can have financial history
+ * — expired when the Booking module shipped. The container now binds
+ * BookingBackedCurrencyChangeGuard against CurrencyChangeGuardInterface, which
+ * refuses the change once a branch has taken any booking.
  *
- * THIS CLASS MUST BE REPLACED when the booking domain lands. It is registered
- * in the container against CurrencyChangeGuardInterface, so replacing it is a
- * one-line binding change and no call site moves.
+ * Retained solely as a permissive stub for domain unit tests, which exercise
+ * Branch::changeCurrency() in isolation and need a guard that says yes without
+ * dragging a repository into a pure Domain test.
  *
  * Named for what it asserts rather than "AlwaysAllow", so that a developer who
- * finds it still bound after bookings exist can see immediately that the
- * assertion is no longer true.
+ * ever finds it bound in production can see immediately that the assertion is
+ * no longer true.
  *
  * @see CurrencyChangeGuardInterface
+ * @see \AutoWashManager\Infrastructure\Persistence\Branch\BookingBackedCurrencyChangeGuard
  */
 final class NoFinancialRecordsGuard implements CurrencyChangeGuardInterface
 {

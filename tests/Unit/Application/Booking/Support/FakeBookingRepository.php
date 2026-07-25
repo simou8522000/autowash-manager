@@ -30,8 +30,9 @@ use RuntimeException;
  * It also records whether each save happened while a transaction was active, so
  * a test can prove the service never writes outside a boundary.
  *
- * Query methods that this service does not use throw rather than returning empty
- * results — a silent empty answer would let a future service call go unnoticed.
+ * The paginated queries are implemented because the service's read API delegates
+ * to them. countForCustomer() is not exercised and throws rather than returning
+ * zero — a silent empty answer would let a future service call go unnoticed.
  */
 final class FakeBookingRepository implements BookingRepositoryInterface
 {
@@ -141,7 +142,12 @@ final class FakeBookingRepository implements BookingRepositoryInterface
         CustomerId $customerId,
         Pagination $pagination,
     ): PaginatedResult {
-        throw new LogicException('findForCustomer() is not exercised by these tests.');
+        $matching = array_values(array_filter(
+            $this->atBranch($branchId),
+            static fn (Booking $b): bool => $b->customerId()->equals($customerId)
+        ));
+
+        return PaginatedResult::of($matching, count($matching), $pagination);
     }
 
     public function findForVehicle(
@@ -149,30 +155,93 @@ final class FakeBookingRepository implements BookingRepositoryInterface
         VehicleId $vehicleId,
         Pagination $pagination,
     ): PaginatedResult {
-        throw new LogicException('findForVehicle() is not exercised by these tests.');
+        $matching = array_values(array_filter(
+            $this->atBranch($branchId),
+            static fn (Booking $b): bool => $b->vehicleId()->equals($vehicleId)
+        ));
+
+        return PaginatedResult::of($matching, count($matching), $pagination);
     }
 
     public function findAll(BranchId $branchId, Pagination $pagination): PaginatedResult
     {
-        throw new LogicException('findAll() is not exercised by these tests.');
+        $matching = $this->atBranch($branchId);
+
+        return PaginatedResult::of($matching, count($matching), $pagination);
     }
 
+    /**
+     * Branch-scoped, filtered by status, windowed on the scheduled START.
+     *
+     * The start is what is compared, not the whole window: the real query is a
+     * range predicate on the indexed `scheduled_start` column, so a booking that
+     * begins before the range and runs into it is deliberately NOT a match. A fake
+     * that matched on overlap would answer a question the repository does not.
+     *
+     * An empty status list means any status — the filter is absent, not empty.
+     *
+     * @param list<BookingStatus> $statuses
+     *
+     * @return PaginatedResult<Booking>
+     */
     public function findScheduledBetween(
         BranchId $branchId,
         array $statuses,
         DateRange $range,
         Pagination $pagination,
     ): PaginatedResult {
-        throw new LogicException('findScheduledBetween() is not exercised by these tests.');
+        $matching = array_values(array_filter(
+            $this->atBranch($branchId),
+            static function (Booking $b) use ($statuses, $range): bool {
+                if ([] !== $statuses && !in_array($b->status(), $statuses, true)) {
+                    return false;
+                }
+
+                return $range->contains($b->window()->start);
+            }
+        ));
+
+        usort(
+            $matching,
+            static fn (Booking $a, Booking $b): int => $a->window()->start <=> $b->window()->start
+        );
+
+        return PaginatedResult::of($matching, count($matching), $pagination);
     }
 
+    /**
+     * Counts every stored booking for a branch, regardless of status.
+     *
+     * Implemented rather than stubbed because BookingBackedCurrencyChangeGuard
+     * depends on exactly this method, and the guard's whole point is that a
+     * cancelled booking counts just as much as a completed one.
+     */
     public function countAll(BranchId $branchId): int
     {
-        throw new LogicException('countAll() is not exercised by these tests.');
+        $count = 0;
+
+        foreach ($this->store as $booking) {
+            if ($booking->branchId()->equals($branchId)) {
+                ++$count;
+            }
+        }
+
+        return $count;
     }
 
     public function countForCustomer(BranchId $branchId, CustomerId $customerId): int
     {
         throw new LogicException('countForCustomer() is not exercised by these tests.');
+    }
+
+    /**
+     * @return list<Booking>
+     */
+    private function atBranch(BranchId $branchId): array
+    {
+        return array_values(array_filter(
+            $this->store,
+            static fn (Booking $b): bool => $b->branchId()->equals($branchId)
+        ));
     }
 }

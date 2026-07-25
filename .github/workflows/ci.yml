@@ -119,3 +119,100 @@ jobs:
 
       - name: Run unit tests
         run: vendor/bin/phpunit --testsuite=Unit
+
+  # ---------------------------------------------------------------------------
+  # The full QA pipeline, against a real MySQL server.
+  #
+  # WHY THIS JOB EXISTS ALONGSIDE THE OTHERS. The four jobs above hand-roll the
+  # pipeline step by step: they are fast, they annotate pull requests, and they
+  # fail early — all worth keeping. But between them they never ran `composer qa`
+  # and never ran the Integration suite at all, so two things went unverified:
+  # that the command developers actually type still works, and that the
+  # integration tests pass anywhere other than a developer's machine. This job
+  # runs the one canonical command and nothing else. The overlap with the jobs
+  # above is deliberate, not redundant — they check the parts, this checks the
+  # contract.
+  #
+  # ON THE MYSQL SERVICE. The integration harness runs against it. Selection is
+  # by presence: Tests\Integration\Support\TestDatabase uses MySQL when
+  # AWM_TEST_DB_NAME is set and SQLite otherwise, so the same suite covers both
+  # and a developer with no server still gets a green `composer qa`.
+  #
+  # This is the job that first executes the migrations against the engine they
+  # are written for — ENGINE=InnoDB, utf8mb4_bin collation, the 1.8.0 ALTER and
+  # its backfill had all only ever run on SQLite.
+  # ---------------------------------------------------------------------------
+  qa:
+    name: Full QA pipeline
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        # 8.0 rather than latest: it is what the overwhelming majority of
+        # WordPress hosts run, and the plugin's target is the customer's server,
+        # not ours. MariaDB is deliberately not tested — the plugin targets
+        # MySQL, and adding a second engine would widen scope, not confidence.
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          # Created empty by the image at first start. No fixture data: every
+          # integration test builds and tears down its own schema.
+          MYSQL_DATABASE: autowash_test
+        ports:
+          - 3306:3306
+        # The health gate. Without it the job races the server's first start and
+        # fails intermittently — the failure mode that teaches people to re-run
+        # CI instead of reading it.
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # The declared minimum. A pipeline that only proves the newest runtime
+          # proves the wrong thing: 8.2 is what composer.json promises to support.
+          php-version: '8.2'
+          extensions: pdo_mysql, mysqli
+          coverage: none
+
+      - name: Install dependencies
+        uses: ramsey/composer-install@v3
+
+      - name: Verify MySQL is reachable and the database is empty
+        run: |
+          mysql --host=127.0.0.1 --port=3306 --user=root --password=root \
+            --execute="SELECT VERSION(); SELECT COUNT(*) AS tables_present
+                       FROM information_schema.TABLES
+                       WHERE TABLE_SCHEMA = 'autowash_test';"
+
+      - name: Run the QA pipeline against MySQL
+        # The same command a developer runs locally. Only the environment
+        # differs, which is the whole design: no CI-only test path, no second
+        # suite, nothing here that a developer cannot reproduce by exporting
+        # five variables.
+        env:
+          AWM_TEST_DB_HOST: 127.0.0.1
+          AWM_TEST_DB_PORT: '3306'
+          AWM_TEST_DB_NAME: autowash_test
+          AWM_TEST_DB_USER: root
+          AWM_TEST_DB_PASSWORD: root
+        run: composer qa
+
+      - name: Confirm the suite really used MySQL
+        # A misspelled variable would silently fall back to SQLite and the job
+        # would pass while proving nothing — the exact failure this work exists
+        # to end. The MySQL-only tests skip on SQLite, so their having run is
+        # the evidence.
+        env:
+          AWM_TEST_DB_HOST: 127.0.0.1
+          AWM_TEST_DB_PORT: '3306'
+          AWM_TEST_DB_NAME: autowash_test
+          AWM_TEST_DB_USER: root
+          AWM_TEST_DB_PASSWORD: root
+        run: vendor/bin/phpunit --testsuite=Integration --filter MySqlSchemaIntegrationTest --fail-on-skipped

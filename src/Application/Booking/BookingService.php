@@ -16,15 +16,21 @@ use AutoWashManager\Core\Transaction\TransactionInterface;
 use AutoWashManager\Domain\Booking\Booking;
 use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Booking\BookingLine;
+use AutoWashManager\Domain\Booking\BookingReference;
 use AutoWashManager\Domain\Booking\BookingReferenceGeneratorInterface;
 use AutoWashManager\Domain\Booking\BookingRepositoryInterface;
+use AutoWashManager\Domain\Booking\BookingStatus;
 use AutoWashManager\Domain\Booking\Exception\BookingNotFoundException;
 use AutoWashManager\Domain\Booking\Exception\BookingTransitionException;
 use AutoWashManager\Domain\Branch\Branch;
+use AutoWashManager\Domain\Branch\BranchId;
 use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\CustomerRepositoryInterface;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Shared\PaginatedResult;
+use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Vehicle\VehicleId;
 use AutoWashManager\Domain\Vehicle\VehicleRepositoryInterface;
 use DateTimeImmutable;
@@ -132,7 +138,7 @@ final class BookingService
             now: $now,
         );
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
 
         return $booking->requireId();
     }
@@ -157,7 +163,7 @@ final class BookingService
         $booking = $this->bookings->get($command->bookingId);
         $booking->reschedule($command->newStart, $now);
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
     }
 
     /**
@@ -177,7 +183,7 @@ final class BookingService
         $booking = $this->bookings->get($command->bookingId);
         $booking->replaceLines($command->lines, $this->now($now));
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
     }
 
     /**
@@ -189,7 +195,7 @@ final class BookingService
         $booking = $this->bookings->get($command->bookingId);
         $booking->start($this->now($now));
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
     }
 
     /**
@@ -201,7 +207,7 @@ final class BookingService
         $booking = $this->bookings->get($command->bookingId);
         $booking->complete($this->now($now));
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
     }
 
     /**
@@ -213,7 +219,7 @@ final class BookingService
         $booking = $this->bookings->get($command->bookingId);
         $booking->cancel($this->now($now));
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
     }
 
     /**
@@ -225,7 +231,109 @@ final class BookingService
         $booking = $this->bookings->get($command->bookingId);
         $booking->markNoShow($this->now($now));
 
-        $this->persist($booking);
+        $this->persistIfChanged($booking);
+    }
+
+    // -----------------------------------------------------------------------
+    // Reading
+    //
+    // Thin, and deliberately present. The admin screens need to list, filter and
+    // load bookings, and a controller holding a repository in order to read would
+    // also be able to write with it. One collaborator, one direction — the same
+    // reasoning as every other application service in the project.
+    //
+    // SIX METHODS, WHICH IS THE MOST IN THE PROJECT, because a booking is asked
+    // about along more axes than anything else: the whole branch, a date window
+    // filtered by status, a quoted reference, one customer's history, one
+    // vehicle's history, and one booking on its own.
+    //
+    // THERE IS NO FREE-TEXT SEARCH, and none is added here. A booking has no name
+    // to search; its lookup key is the reference, and findByReference() answers
+    // that exactly. A LIKE scan over customer names or plates would need a joined
+    // read model the repository does not offer, so inventing a search() that
+    // scanned nothing useful would be worse than not having one.
+    //
+    // referenceExists(), countAll() and countForCustomer() stay unexposed: the
+    // generator uses the first, and nothing asks the other two.
+    // -----------------------------------------------------------------------
+
+    /**
+     * Every booking at a branch, in any status.
+     *
+     * Cancelled and no-show bookings are included: they are the branch's record
+     * of what did not happen, and hiding them would misreport the day.
+     *
+     * @return PaginatedResult<Booking>
+     */
+    public function list(BranchId $branchId, Pagination $pagination): PaginatedResult
+    {
+        return $this->bookings->findAll($branchId, $pagination);
+    }
+
+    /**
+     * The defining query of the product (ADR-001): a branch's bookings in the
+     * given statuses whose window starts inside the range, ordered by start.
+     *
+     * This is what a day view and a calendar are built on. An empty status list
+     * means any status — the filter is absent, not empty.
+     *
+     * @param list<BookingStatus> $statuses
+     *
+     * @return PaginatedResult<Booking>
+     */
+    public function scheduledBetween(
+        BranchId $branchId,
+        array $statuses,
+        DateRange $range,
+        Pagination $pagination
+    ): PaginatedResult {
+        return $this->bookings->findScheduledBetween($branchId, $statuses, $range, $pagination);
+    }
+
+    /**
+     * The booking holding a reference at a branch, or null.
+     *
+     * The counter's lookup: a customer quotes "BK-000123" on the phone. Scoped to
+     * the branch because references are numbered per branch, not globally, so the
+     * same reference can legitimately exist at two locations.
+     */
+    public function findByReference(BranchId $branchId, BookingReference $reference): ?Booking
+    {
+        return $this->bookings->findByReference($branchId, $reference);
+    }
+
+    /**
+     * One customer's booking history.
+     *
+     * @return PaginatedResult<Booking>
+     */
+    public function listForCustomer(
+        BranchId $branchId,
+        CustomerId $customerId,
+        Pagination $pagination
+    ): PaginatedResult {
+        return $this->bookings->findForCustomer($branchId, $customerId, $pagination);
+    }
+
+    /**
+     * One vehicle's booking history — what has been done to this car.
+     *
+     * @return PaginatedResult<Booking>
+     */
+    public function listForVehicle(
+        BranchId $branchId,
+        VehicleId $vehicleId,
+        Pagination $pagination
+    ): PaginatedResult {
+        return $this->bookings->findForVehicle($branchId, $vehicleId, $pagination);
+    }
+
+    /**
+     * @throws BookingNotFoundException
+     */
+    public function get(BookingId $id): Booking
+    {
+        return $this->bookings->get($id);
     }
 
     // -----------------------------------------------------------------------
@@ -233,12 +341,27 @@ final class BookingService
     // -----------------------------------------------------------------------
 
     /**
-     * Saves inside a transaction so recorded events are released post-commit
-     * (ADR-010). The repository dispatches them; this service only bounds the
-     * transaction.
+     * Saves inside a transaction, but only when the aggregate actually changed.
+     *
+     * Recorded events are released post-commit (ADR-010); the repository
+     * dispatches them and this service only bounds the transaction.
+     *
+     * THE GUARD MATTERS MORE HERE THAN ANYWHERE ELSE. Every status transition
+     * either changes the status or throws, so those always have an event to
+     * release. But reschedule() and replaceLines() are deliberately no-op safe —
+     * a move to the identical instant and an unchanged line-up both return
+     * without recording — and save() does not merely update one row: it
+     * re-synchronises the child line rows too. Writing on a no-op would delete
+     * and reinsert every line to store byte-identical data. The absence of a
+     * recorded event is taken as proof there is nothing to persist, the same
+     * approach as every other application service in the project.
      */
-    private function persist(Booking $booking): void
+    private function persistIfChanged(Booking $booking): void
     {
+        if (!$booking->hasRecordedEvents()) {
+            return;
+        }
+
         $this->transactions->transactional(function () use ($booking): void {
             $this->bookings->save($booking);
         });

@@ -7,7 +7,63 @@ the project aims to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.
 While the plugin is pre-1.0 the schema version is tracked separately (see
 `awm_db_version`); it is noted per entry where it changes.
 
-## [Unreleased]
+## [1.0.0] - 2026-07-25
+
+First public release. In addition to the foundation and the Branch, Customer and
+Vehicle domains recorded below, this release completes the remaining domains, the
+full wp-admin presentation layer, and the operational and reporting screens.
+
+### Added — Service Catalog, Staff and Wash Bays domains
+
+- **Service Catalog.** `Service` aggregate priced in its branch's currency, with
+  an active-only name-uniqueness rule enforced in the Application layer, display
+  ordering, and a retire/reactivate lifecycle. `ServiceCatalogService`,
+  `ServiceRepositoryInterface`, `WpdbServiceRepository`, migration for
+  `awm_services`.
+- **Staff.** `Staff` roster aggregate (name, optional phone, active toggle,
+  display order), `StaffService`, repository and migration for `awm_staff`.
+- **Wash Bays.** `WashBay` aggregate (label, active-only label uniqueness, display
+  order), `WashBayService`, repository and migration for `awm_wash_bays`.
+
+### Added — Bookings domain and application layer
+
+- **Booking aggregate** with a two-table structure (`awm_bookings` +
+  `awm_booking_items`), a `Scheduled → InProgress → Completed` state machine with
+  `Cancelled`/`NoShow` terminals, reschedule and line-replacement (Scheduled
+  only), immutable branch/customer/vehicle/notes, and money totals derived from
+  line snapshots.
+- **`BookingService`** enforces the past-date rule (the only clock-bearing
+  service), cross-aggregate validation, and transaction boundaries; the read API
+  adds `list`, `scheduledBetween`, `findByReference`, `listForCustomer`,
+  `listForVehicle`, `get`. `BookingLineAssembler` builds immutable line snapshots
+  from the catalogue. `BookingReference` value object and a sequential generator.
+
+### Added — Reporting read layer
+
+- **`Domain\Reporting`** read contract and DTOs (`RevenueTotals`, `StatusCounts`,
+  `PeriodRevenue`, `ServiceRevenue`, `CustomerRevenue`, `ReportPeriod`) with
+  `WpdbReportingRepository` — SQL aggregation over completed bookings only, using
+  the stored `total_minor_units`, every query branch-scoped and single-currency.
+- **`ReportService`** orchestrates revenue summaries, status breakdowns, day/month
+  series, and top services/customers, converting branch-local periods to UTC.
+
+### Added — wp-admin presentation layer
+
+- **Screens for every domain** (Branch, Service Catalog, Staff, Wash Bays,
+  Customers, Vehicles, Bookings) following one pattern: read-only Screen,
+  writing Controller behind a nonce and capability, WordPress-free FormInput, and
+  ListView/FormView. Branch switcher, pagination, search where the domain
+  supports it, and empty states throughout.
+- **Dashboard** — a read-only operational overview (`DashboardService` +
+  `DashboardSummary`) derived from a single load of the day's bookings plus
+  count reads, in the branch timezone.
+- **Reports screen** — revenue, status breakdown, day/month series and top
+  services/customers over a preset or custom branch-local range, behind
+  `VIEW_REPORTS`.
+- **Settings screen** — the two live settings (`delete_data_on_uninstall`,
+  `log_level`) over the existing `Config` store, plus a read-only system panel,
+  behind `MANAGE_SETTINGS`.
+- **Admin menu** rooted at the Dashboard, with per-screen capabilities.
 
 ### Changed — Aggregate infrastructure extracted (ADR-020)
 
@@ -142,7 +198,8 @@ follows. See [`docs/modules/branch.md`](docs/modules/branch.md).
 - Distributed as a single premium plugin (ADR-011); standalone, with WooCommerce
   only ever an optional future bridge (ADR-012); no runtime Composer dependencies
   (ADR-013). Internal prefix `awm_` (ADR-016); namespace `AutoWashManager\`.
-- **Known technical debt:** repository integration tests run against SQLite; a
-  MySQL CI service is required before release to verify MySQL-specific behaviour.
+- **Integration testing:** the repository integration suite runs against both
+  SQLite (locally) and a real MySQL 8.0 service (CI), so MySQL-specific behaviour
+  is verified before release.
 
-[Unreleased]: https://example.com/autowash-manager/compare/main...HEAD
+[1.0.0]: https://example.com/autowash-manager/releases/tag/v1.0.0

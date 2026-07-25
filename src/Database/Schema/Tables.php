@@ -24,10 +24,11 @@ final class Tables
     public const BRANCHES      = 'branches';
     public const CUSTOMERS     = 'customers';
     public const VEHICLES      = 'vehicles';
-    public const SERVICE_ITEMS = 'service_items';
+    public const STAFF         = 'staff';
+    public const SERVICES      = 'services';
+    public const WASH_BAYS     = 'wash_bays';
     public const BOOKINGS      = 'bookings';
     public const BOOKING_ITEMS = 'booking_items';
-    public const SETTINGS      = 'settings';
     public const LOGS          = 'logs';
     public const EVENT_LOG     = 'event_log';
 
@@ -58,11 +59,6 @@ final class Tables
         return self::name(self::EVENT_LOG);
     }
 
-    public static function settings(): string
-    {
-        return self::name(self::SETTINGS);
-    }
-
     public static function branches(): string
     {
         return self::name(self::BRANCHES);
@@ -78,9 +74,19 @@ final class Tables
         return self::name(self::VEHICLES);
     }
 
-    public static function serviceItems(): string
+    public static function staff(): string
     {
-        return self::name(self::SERVICE_ITEMS);
+        return self::name(self::STAFF);
+    }
+
+    public static function services(): string
+    {
+        return self::name(self::SERVICES);
+    }
+
+    public static function washBays(): string
+    {
+        return self::name(self::WASH_BAYS);
     }
 
     public static function bookings(): string
@@ -94,11 +100,24 @@ final class Tables
     }
 
     /**
-     * Every table the plugin owns.
+     * Every table the plugin owns, child-first.
      *
-     * Consumed by the uninstaller and by the diagnostics screen. A table added
-     * to the constants above but omitted here would survive an opted-in
-     * uninstall, so the list is deliberately exhaustive.
+     * THIS IS THE SOURCE OF TRUTH FOR TABLE OWNERSHIP. uninstall.php reads this
+     * list to decide what to drop, so a table created by a migration but omitted
+     * here survives an opted-in deletion — which is how three tables, one of
+     * them holding staff names and phone numbers, came to be left behind while
+     * the uninstaller dropped a table (`service_items`) that has never existed.
+     * The uninstaller no longer keeps its own list; this is the only one.
+     *
+     * A migration and this list must therefore agree exactly, in both
+     * directions. That equality is asserted by
+     * Tests\Integration\Schema\TableRegistryIntegrationTest, which runs every
+     * migration and compares what the database actually contains against what
+     * this method returns.
+     *
+     * ORDER IS PART OF THE CONTRACT. Children precede parents so that a future
+     * version declaring foreign keys can drop rows before the rows they
+     * reference, without revisiting the uninstaller.
      *
      * @return list<string>
      */
@@ -109,9 +128,10 @@ final class Tables
             self::name(self::BOOKINGS),
             self::name(self::VEHICLES),
             self::name(self::CUSTOMERS),
-            self::name(self::SERVICE_ITEMS),
+            self::name(self::STAFF),
+            self::name(self::SERVICES),
+            self::name(self::WASH_BAYS),
             self::name(self::BRANCHES),
-            self::name(self::SETTINGS),
             self::name(self::EVENT_LOG),
             self::name(self::LOGS),
         ];

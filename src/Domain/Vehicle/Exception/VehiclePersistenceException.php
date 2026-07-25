@@ -9,10 +9,12 @@ use RuntimeException;
 /**
  * Raised when a vehicle cannot be written for an operational reason.
  *
- * The business rule failures — a duplicate active plate, a cross-branch transfer
- * — have their own dedicated exceptions (DuplicateActivePlateException,
- * OwnershipTransferException). This one is reserved for a genuine persistence
- * failure, which is a support problem rather than a user error.
+ * The business rule failures have their own homes, split by which layer can
+ * actually enforce them: a cross-branch transfer is refused by the aggregate and
+ * throws OwnershipTransferException from the Domain, while a duplicate active
+ * plate spans other records and throws VehicleValidationException from the
+ * Application layer. This one is reserved for a genuine persistence failure,
+ * which is a support problem rather than a user error.
  */
 final class VehiclePersistenceException extends RuntimeException
 {

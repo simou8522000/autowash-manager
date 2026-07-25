@@ -26,7 +26,11 @@ use wpdb;
  *    structural rather than a convention a developer has to remember.
  *
  * Transactions require InnoDB. MyISAM silently ignores them, which is worse than
- * failing — so the engine is asserted at migration time (see Schema\Tables).
+ * failing — so every table is created with ENGINE=InnoDB and the engine it
+ * actually landed on is verified before the migration is allowed to succeed
+ * (AbstractMigration::assertTransactionalEngine()). That check covers each table
+ * at the moment it is created; it does not re-audit tables created by an earlier
+ * plugin version.
  */
 final class TransactionManager implements TransactionInterface
 {

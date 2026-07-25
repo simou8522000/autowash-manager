@@ -45,7 +45,6 @@ final class WpdbCustomerRepositoryIntegrationTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->createCustomersTable();
 
         $this->events     = new RecordingDispatcher();
         $this->repository = new WpdbCustomerRepository(

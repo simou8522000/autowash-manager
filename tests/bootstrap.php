@@ -31,12 +31,21 @@ if (!file_exists($autoloader)) {
 
 require_once $autoloader;
 
+/*
+ * ABSPATH points at a directory holding the single WordPress file the migration
+ * runner requires (wp-admin/includes/upgrade.php, for dbDelta). That redirect is
+ * what allows the integration suite to execute the real migrations — making them
+ * the one schema definition in the project — without a WordPress installation.
+ *
+ * Nothing else in the codebase reads ABSPATH, and production is unaffected:
+ * WordPress defines it long before the plugin loads.
+ */
 if (!defined('ABSPATH')) {
-    define('ABSPATH', dirname(__DIR__) . '/');
+    define('ABSPATH', __DIR__ . '/Integration/Support/wp/');
 }
 
 if (!defined('AWM_VERSION')) {
-    define('AWM_VERSION', '0.1.0');
+    define('AWM_VERSION', '1.0.0');
 }
 
 if (!defined('AWM_PLUGIN_FILE')) {

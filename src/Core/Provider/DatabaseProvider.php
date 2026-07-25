@@ -14,11 +14,15 @@ use AutoWashManager\Core\Logging\LoggerInterface;
 use AutoWashManager\Core\Transaction\TransactionInterface;
 use AutoWashManager\Database\Migration\MigrationRegistry;
 use AutoWashManager\Database\Migration\Migrator;
+use AutoWashManager\Database\Migration\Version\AddComparableNameColumns;
 use AutoWashManager\Database\Migration\Version\CreateBookingTables;
 use AutoWashManager\Database\Migration\Version\CreateBranchTable;
 use AutoWashManager\Database\Migration\Version\CreateCustomerTable;
 use AutoWashManager\Database\Migration\Version\CreateInfrastructureTables;
+use AutoWashManager\Database\Migration\Version\CreateServiceTable;
+use AutoWashManager\Database\Migration\Version\CreateStaffTable;
 use AutoWashManager\Database\Migration\Version\CreateVehicleTable;
+use AutoWashManager\Database\Migration\Version\CreateWashBayTable;
 use AutoWashManager\Database\Seed\DefaultBranchSeeder;
 use AutoWashManager\Database\Transaction\TransactionManager;
 use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
@@ -49,6 +53,10 @@ final class DatabaseProvider extends AbstractServiceProvider
                     new CreateCustomerTable($wpdb),
                     new CreateVehicleTable($wpdb),
                     new CreateBookingTables($wpdb),
+                    new CreateServiceTable($wpdb),
+                    new CreateStaffTable($wpdb),
+                    new CreateWashBayTable($wpdb),
+                    new AddComparableNameColumns($wpdb),
                 ]);
             }
         );

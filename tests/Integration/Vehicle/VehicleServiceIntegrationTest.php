@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Tests\Integration\Vehicle;
 
+use AutoWashManager\Application\Vehicle\Command\ChangeVehiclePlate;
+use AutoWashManager\Application\Vehicle\Command\DeactivateVehicle;
 use AutoWashManager\Application\Vehicle\Command\RegisterVehicle;
+use AutoWashManager\Application\Vehicle\Command\TransferVehicleOwnership;
+use AutoWashManager\Application\Vehicle\Exception\VehicleValidationException;
 use AutoWashManager\Application\Vehicle\VehicleService;
 use AutoWashManager\Core\Event\DeferringEventDispatcher;
 use AutoWashManager\Database\Transaction\TransactionManager;
@@ -16,7 +20,6 @@ use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Shared\PhoneNumber;
 use AutoWashManager\Domain\Vehicle\Event\VehicleCreated;
 use AutoWashManager\Domain\Vehicle\Event\VehicleOwnershipTransferred;
-use AutoWashManager\Domain\Vehicle\Exception\DuplicateActivePlateException;
 use AutoWashManager\Domain\Vehicle\Exception\OwnershipTransferException;
 use AutoWashManager\Domain\Vehicle\PlateNumber;
 use AutoWashManager\Domain\Vehicle\VehicleId;
@@ -56,8 +59,6 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->createCustomersTable();
-        $this->createVehiclesTable();
 
         // The inner dispatcher records what actually reaches listeners — i.e.
         // what was released AFTER commit. The deferring dispatcher buffers until
@@ -124,7 +125,7 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
     {
         $this->register($this->ownerA, 'ABC 1234');
 
-        $this->expectException(DuplicateActivePlateException::class);
+        $this->expectException(VehicleValidationException::class);
         $this->expectExceptionMessageMatches('/already exists at this branch/');
 
         // Same plate, different formatting, same branch.
@@ -137,8 +138,8 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
 
         try {
             $this->register($this->secondOwnerA, 'ABC 1234');
-            $this->fail('Expected a DuplicateActivePlateException.');
-        } catch (DuplicateActivePlateException) {
+            $this->fail('Expected a VehicleValidationException.');
+        } catch (VehicleValidationException) {
             // Expected.
         }
 
@@ -163,7 +164,7 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
     public function testADeactivatedVehicleFreesItsPlateForReRegistration(): void
     {
         $firstId = $this->register($this->ownerA, 'ABC 1234');
-        $this->service->deactivate($firstId);
+        $this->service->deactivate(new DeactivateVehicle($firstId));
 
         // Same plate can now be registered on a new car.
         $secondId = $this->register($this->secondOwnerA, 'ABC 1234');
@@ -180,7 +181,7 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
     {
         $id = $this->register($this->ownerA, 'ABC 1234');
 
-        $this->service->changePlate($id, PlateNumber::fromString('XYZ 9999'));
+        $this->service->changePlate(new ChangeVehiclePlate($id, PlateNumber::fromString('XYZ 9999')));
 
         $this->assertSame('XYZ9999', $this->vehicles->get($id)->plate()->comparable());
     }
@@ -190,9 +191,9 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
         $this->register($this->ownerA, 'ABC 1234');
         $second = $this->register($this->secondOwnerA, 'XYZ 9999');
 
-        $this->expectException(DuplicateActivePlateException::class);
+        $this->expectException(VehicleValidationException::class);
 
-        $this->service->changePlate($second, PlateNumber::fromString('ABC 1234'));
+        $this->service->changePlate(new ChangeVehiclePlate($second, PlateNumber::fromString('ABC 1234')));
     }
 
     // ---------------------------------------------------------------------
@@ -204,7 +205,7 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
         $id = $this->register($this->ownerA, 'ABC 1234');
         $this->committed->dispatched = [];
 
-        $this->service->transferOwnership($id, $this->secondOwnerA);
+        $this->service->transferOwnership(new TransferVehicleOwnership($id, $this->secondOwnerA));
 
         $this->assertSame($this->secondOwnerA->toInt(), $this->vehicles->get($id)->customerId()->toInt());
         $this->assertContains(VehicleOwnershipTransferred::class, $this->committed->dispatchedClasses());
@@ -217,7 +218,7 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
         $this->expectException(OwnershipTransferException::class);
 
         // ownerB belongs to branch B; the vehicle is at branch A.
-        $this->service->transferOwnership($id, $this->ownerB);
+        $this->service->transferOwnership(new TransferVehicleOwnership($id, $this->ownerB));
     }
 
     public function testTransferToAMissingCustomerThrows(): void
@@ -226,7 +227,7 @@ final class VehicleServiceIntegrationTest extends IntegrationTestCase
 
         $this->expectException(CustomerNotFoundException::class);
 
-        $this->service->transferOwnership($id, CustomerId::fromInt(9999));
+        $this->service->transferOwnership(new TransferVehicleOwnership($id, CustomerId::fromInt(9999)));
     }
 
     private function register(CustomerId $owner, string $plate): VehicleId

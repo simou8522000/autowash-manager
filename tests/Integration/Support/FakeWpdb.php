@@ -31,12 +31,25 @@ final class FakeWpdb extends wpdb
 
     private PDO $pdo;
 
-    public function __construct()
+    private readonly TestDatabase $database;
+
+    public function __construct(?TestDatabase $database = null)
     {
-        $this->pdo = new PDO('sqlite::memory:');
-        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        // SQLite honours foreign keys only when asked; harmless for this suite.
-        $this->pdo->exec('PRAGMA foreign_keys = ON');
+        $this->database = $database ?? TestDatabase::fromEnvironment();
+        $this->pdo      = $this->database->connect();
+    }
+
+    /**
+     * Whether the statements this adapter receives are executed verbatim.
+     *
+     * On MySQL they are: the migrations are written in MySQL DDL, so nothing
+     * needs rewriting and nothing may be, or the suite would stop testing the
+     * schema the product ships. On SQLite the dialect gaps are closed by
+     * SqliteSchemaTranslator.
+     */
+    public function isMySql(): bool
+    {
+        return $this->database->isMySql();
     }
 
     public function pdo(): PDO
@@ -113,7 +126,9 @@ final class FakeWpdb extends wpdb
 
     public function get_var(string $query, int $x = 0, int $y = 0): string|int|null
     {
-        $statement = $this->run($query);
+        $statement = $this->run(
+            $this->database->isMySql() ? $query : $this->rewriteShowTables($query)
+        );
 
         if (null === $statement) {
             return null;
@@ -196,6 +211,28 @@ final class FakeWpdb extends wpdb
             return $transactional;
         }
 
+        if ($this->database->isMySql()) {
+            // The migrations are MySQL DDL. Executing them unchanged is the
+            // entire point of running against MySQL.
+            return $this->runTranslated($query);
+        }
+
+        if (SqliteSchemaTranslator::isCreateTable($query)) {
+            return $this->runCreateTable($query);
+        }
+
+        // Schema statements a migration issues outside CREATE TABLE. They travel
+        // the same translation path, so a construct the harness cannot represent
+        // fails loudly here rather than producing a table that silently differs
+        // from the one the product ships.
+        if (SqliteSchemaTranslator::isAddColumn($query)) {
+            return $this->runTranslated((new SqliteSchemaTranslator())->translateAddColumn($query));
+        }
+
+        if (SqliteSchemaTranslator::isCreateIndex($query)) {
+            return $this->runTranslated((new SqliteSchemaTranslator())->translateCreateIndex($query));
+        }
+
         try {
             $affected = $this->pdo->exec($query);
         } catch (\PDOException $e) {
@@ -207,6 +244,63 @@ final class FakeWpdb extends wpdb
         $this->last_error = '';
 
         return false === $affected ? false : $affected;
+    }
+
+    /**
+     * The charset clause migrations append to every CREATE TABLE.
+     *
+     * Returned in its real MySQL form rather than as an empty string: the
+     * statement the suite executes should differ from the shipped one only where
+     * SQLite genuinely requires it, and the translator is what drops this.
+     */
+    public function get_charset_collate(): string
+    {
+        return 'DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_520_ci';
+    }
+
+    /**
+     * Runs a migration's MySQL CREATE TABLE, translated for SQLite.
+     *
+     * One MySQL statement becomes several here — the table, then one statement
+     * per index — because SQLite has no inline index syntax. A translation
+     * failure is deliberately allowed to propagate rather than being reduced to
+     * `false`: it means a migration uses a construct the harness does not model,
+     * and that must surface as a loud test failure naming the construct, not as
+     * a table that quietly failed to appear.
+     */
+    /**
+     * Executes one already-translated schema statement.
+     */
+    private function runTranslated(string $statement): int|bool
+    {
+        try {
+            $this->pdo->exec($statement);
+        } catch (\PDOException $e) {
+            $this->last_error = $e->getMessage();
+
+            return false;
+        }
+
+        $this->last_error = '';
+
+        return true;
+    }
+
+    private function runCreateTable(string $query): int|bool
+    {
+        foreach ((new SqliteSchemaTranslator())->translate($query) as $statement) {
+            try {
+                $this->pdo->exec($statement);
+            } catch (\PDOException $e) {
+                $this->last_error = $e->getMessage();
+
+                return false;
+            }
+        }
+
+        $this->last_error = '';
+
+        return true;
     }
 
     /**
@@ -261,6 +355,31 @@ final class FakeWpdb extends wpdb
     public function esc_like(string $text): string
     {
         return addcslashes($text, '_%\\');
+    }
+
+    /**
+     * Retargets `SHOW TABLES LIKE` at SQLite's catalogue.
+     *
+     * AbstractMigration::tableExists() uses SHOW TABLES, which is MySQL-only —
+     * and it is what decides whether a migration succeeded, so leaving it
+     * untranslated would make every migration appear to fail.
+     *
+     * The LIKE pattern is preserved rather than converted to equality, because
+     * the caller escapes it with esc_like(): a plugin table name is full of
+     * underscores, each arriving here as `\_`. SQLite needs ESCAPE stated
+     * explicitly, where MySQL assumes backslash. Comparing with `=` instead
+     * would match nothing.
+     */
+    private function rewriteShowTables(string $query): string
+    {
+        if (1 !== preg_match('/^\s*SHOW\s+TABLES\s+LIKE\s+(.+?)\s*$/i', $query, $m)) {
+            return $query;
+        }
+
+        return sprintf(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE %s ESCAPE '\\'",
+            rtrim($m[1], ';')
+        );
     }
 
     /**

@@ -191,19 +191,11 @@ final class Customer implements AggregateRoot
 
         $this->id = $id;
 
-        // Backfill the creation event recorded before the id existed.
-        $newId = $id->toInt();
-        $this->mapRecordedEvents(static function (EventInterface $event) use ($newId): EventInterface {
-            if ($event instanceof CustomerCreated) {
-                return new CustomerCreated(
-                    customerId: $newId,
-                    branchId: $event->branchId,
-                    type: $event->type,
-                );
-            }
-
-            return $event;
-        });
+        // Every buffered event, not only the creation one: an aggregate mutated
+        // before its first save has recorded those events with a placeholder id
+        // too. The rule lives in AggregateIdBackfill so it holds identically for
+        // every aggregate.
+        $this->backfillAggregateId($id->toInt());
     }
 
     // -----------------------------------------------------------------------

@@ -229,23 +229,11 @@ final class Branch implements AggregateRoot
 
         $this->id = $id;
 
-        // Backfill the creation event, which was recorded before the identifier
-        // existed. Rewriting it here keeps listeners from receiving a zero.
-        $newId = $id->toInt();
-        $this->mapRecordedEvents(static function (EventInterface $event) use ($newId): EventInterface {
-            if ($event instanceof BranchCreated) {
-                return new BranchCreated(
-                    branchId: $newId,
-                    slug: $event->slug,
-                    name: $event->name,
-                    currency: $event->currency,
-                    timezone: $event->timezone,
-                    isDefault: $event->isDefault,
-                );
-            }
-
-            return $event;
-        });
+        // Every buffered event, not only the creation one: an aggregate mutated
+        // before its first save has recorded those events with a placeholder id
+        // too. The rule lives in AggregateIdBackfill so it holds identically for
+        // every aggregate.
+        $this->backfillAggregateId($id->toInt());
     }
 
     // -----------------------------------------------------------------------

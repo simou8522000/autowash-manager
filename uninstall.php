@@ -12,9 +12,21 @@
  * history, customer list and revenue records. An operator who reinstalls finds
  * their data intact.
  *
- * Written without the plugin's autoloader. Uninstall runs in an isolated
- * request where the plugin is not loaded, so nothing from src/ can be assumed
- * available.
+ * Uninstall runs in an isolated request where the plugin is not booted, so
+ * nothing from src/ can be assumed to have been loaded. The Composer autoloader
+ * is therefore loaded explicitly, and only for one purpose: to read
+ * Schema\Tables, which is the single source of truth for which tables the plugin
+ * owns.
+ *
+ * WHY THAT MATTERS. This file previously carried its own copy of the table list.
+ * The two drifted: it dropped `service_items`, a table that has never existed,
+ * while `services`, `staff` and `wash_bays` were absent and survived an opted-in
+ * deletion — leaving staff names and phone numbers on disk after an operator had
+ * explicitly asked for their data to be removed. A second list of the same facts
+ * is the defect; deriving from one is the fix.
+ *
+ * Nothing else here needs the plugin: option names, capability names and hook
+ * names are literals belonging to this file's own job, not a schema registry.
  *
  * @package AutoWashManager
  */
@@ -48,27 +60,11 @@ function awm_uninstall_current_site(): void
         return;
     }
 
-    // Child-first order so that if foreign keys are added in a later version,
-    // dependent rows are removed before their parents.
-    $tables = [
-        'booking_items',
-        'bookings',
-        'vehicles',
-        'customers',
-        'service_items',
-        'branches',
-        'settings',
-        'event_log',
-        'logs',
-    ];
-
-    foreach ($tables as $table) {
-        $name = $wpdb->prefix . 'awm_' . $table;
-
-        // A table identifier cannot be a bound parameter in MySQL. The value is
-        // built from $wpdb->prefix plus a hard-coded literal from the list above
-        // and never derives from user input; backticks are stripped as defence
-        // in depth. There is no prepared form of this statement.
+    foreach (awm_uninstall_owned_tables() as $name) {
+        // A table identifier cannot be a bound parameter in MySQL. The value
+        // comes from Schema\Tables — $wpdb->prefix plus a class constant — and
+        // never derives from user input; backticks are stripped as defence in
+        // depth. There is no prepared form of this statement.
         // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
         $wpdb->query('DROP TABLE IF EXISTS `' . str_replace('`', '', $name) . '`');
     }
@@ -88,6 +84,37 @@ function awm_uninstall_current_site(): void
 
     awm_uninstall_remove_roles();
     awm_uninstall_clear_ephemeral();
+}
+
+/**
+ * Every table the plugin owns, in the order they must be dropped.
+ *
+ * Read from Schema\Tables rather than restated here. That class already has to
+ * be correct — every migration and every repository resolves its table name
+ * through it — so it is the only description of table ownership that cannot be
+ * wrong without the plugin itself failing.
+ *
+ * WHEN THE AUTOLOADER IS ABSENT, NOTHING IS DROPPED, and that is correct rather
+ * than a gap: the bootstrap refuses to start without vendor/autoload.php, so an
+ * installation missing it has never activated, never migrated, and has no tables
+ * to remove. Guessing a list in that situation would mean reintroducing the
+ * second list this function exists to eliminate — and guessing by pattern
+ * (`{prefix}awm_%`) would risk dropping an operator's manual backup copy, which
+ * is the opposite of what a file built around data preservation should do.
+ *
+ * @return list<string>
+ */
+function awm_uninstall_owned_tables(): array
+{
+    $autoloader = __DIR__ . '/vendor/autoload.php';
+
+    if (!file_exists($autoloader)) {
+        return [];
+    }
+
+    require_once $autoloader;
+
+    return \AutoWashManager\Database\Schema\Tables::all();
 }
 
 /**

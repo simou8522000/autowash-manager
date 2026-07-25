@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Domain\Shared\Aggregate;
 
+use AutoWashManager\Domain\Shared\Event\AggregateIdBackfill;
 use AutoWashManager\Domain\Shared\Event\EventInterface;
 
 /**
@@ -61,10 +62,10 @@ trait RecordsDomainEvents
     /**
      * Rewrites each buffered event through a mapper supplied by the aggregate.
      *
-     * Used for two aggregate concerns that must touch already-recorded events
-     * without the trait knowing any specifics: backfilling the created event
-     * with the generated id in assignId(), and merging an update event during
-     * coalescing. The mapper returns the event unchanged when it does not apply.
+     * Used for aggregate concerns that must touch already-recorded events
+     * without the trait knowing any specifics — currently the coalescing of
+     * consecutive update events. The mapper returns the event unchanged when it
+     * does not apply.
      *
      * @param callable(EventInterface): EventInterface $mapper
      */
@@ -73,5 +74,29 @@ trait RecordsDomainEvents
         foreach ($this->recordedEvents as $index => $event) {
             $this->recordedEvents[$index] = $mapper($event);
         }
+    }
+
+    /**
+     * Stamps the real identifier onto every buffered event that still carries
+     * the placeholder. Called by an aggregate's assignId(), immediately after
+     * the id is set.
+     *
+     * EVERY EVENT, NOT THE CREATED ONE. Each aggregate used to do this itself,
+     * naming its own `...Created` class and rebuilding it literally. That
+     * rewrote the event someone had thought about and left every other kind
+     * carrying a zero — an aggregate mutated before its first save published
+     * `Updated`, `Deactivated` or a transition event with a placeholder id, and
+     * nothing noticed. Applying the rule to the whole buffer, in one place, is
+     * what turns "we remembered to fix the created event" into an invariant.
+     *
+     * The rule itself lives in AggregateIdBackfill: this trait owns the buffer,
+     * not the shape of an event.
+     */
+    protected function backfillAggregateId(int $aggregateId): void
+    {
+        $this->mapRecordedEvents(
+            static fn (EventInterface $event): EventInterface
+                => AggregateIdBackfill::apply($event, $aggregateId)
+        );
     }
 }

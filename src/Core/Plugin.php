@@ -10,10 +10,15 @@ use AutoWashManager\Core\Provider\BookingProvider;
 use AutoWashManager\Core\Provider\BranchProvider;
 use AutoWashManager\Core\Provider\CoreProvider;
 use AutoWashManager\Core\Provider\CustomerProvider;
+use AutoWashManager\Core\Provider\DashboardProvider;
 use AutoWashManager\Core\Provider\VehicleProvider;
 use AutoWashManager\Core\Provider\DatabaseProvider;
 use AutoWashManager\Core\Provider\LoggingProvider;
+use AutoWashManager\Core\Provider\ReportingProvider;
+use AutoWashManager\Core\Provider\ServiceCatalogProvider;
 use AutoWashManager\Core\Provider\ServiceProviderInterface;
+use AutoWashManager\Core\Provider\StaffProvider;
+use AutoWashManager\Core\Provider\WashBayProvider;
 
 /**
  * Plugin composition root.
@@ -49,6 +54,11 @@ final class Plugin
         CustomerProvider::class,
         VehicleProvider::class,
         BookingProvider::class,
+        ServiceCatalogProvider::class,
+        StaffProvider::class,
+        WashBayProvider::class,
+        ReportingProvider::class,
+        DashboardProvider::class,
         AdminProvider::class,
     ];
 

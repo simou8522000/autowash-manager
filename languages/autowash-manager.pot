@@ -1,0 +1,1405 @@
+# Copyright (C) 2026 AutoWash
+# This file is distributed under the same proprietary license as the AutoWash Manager plugin.
+#
+# Translation template. Regenerate at build time with:  wp i18n make-pot . languages/autowash-manager.pot
+msgid ""
+msgstr ""
+"Project-Id-Version: AutoWash Manager 1.0.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Domain: autowash-manager\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/Admin/Reports/View/ReportsView.php:76
+msgid "%1$s — %2$s to %3$s (%4$s). All amounts are completed booking value."
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:140
+msgid "%s (update pending)"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:189
+msgid "%s — use Transfer below to change the owner."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:516
+msgid "(required)"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:307
+msgid "Actions"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:167
+msgid "Activate"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:144
+msgid "Activated"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:126
+msgid "Active"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:125
+msgid "Add Branch"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:57
+msgid "Add Customer"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:47
+msgid "Add Service"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffListView.php:48
+msgid "Add Staff"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffFormView.php:49
+msgid "Add Staff Member"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:313
+msgid "Add Vehicle"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:50
+msgid "Add Wash Bay"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:119
+msgid "Add a branch before building a service catalogue."
+msgstr ""
+
+#: src/Admin/Staff/View/StaffListView.php:119
+msgid "Add a branch before building a staff roster."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:125
+msgid "Add a branch before registering customers."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:142
+msgid "Add a branch before registering vehicles."
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayListView.php:119
+msgid "Add a branch before setting up wash bays."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:123
+msgid "Add a branch before taking bookings."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:116
+msgid "Add a branch before viewing reports."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:77
+msgid "Add at least one service to the catalogue before taking a booking."
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:86
+msgid "Add your first branch to start using AutoWash Manager."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:116
+msgid "Address line 1"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:117
+msgid "Address line 2"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:228
+msgid "Any status"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:377
+msgid "Apply"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:283
+msgid "At a glance"
+msgstr ""
+
+#: src/Admin/Menu/AdminMenu.php:77
+msgid "AutoWash"
+msgstr ""
+
+#: src/Admin/Menu/AdminMenu.php:76
+msgid "AutoWash Manager"
+msgstr ""
+
+#: src/Admin/Notice/NoticeService.php:61
+msgid "AutoWash Manager — database update failed."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:133
+msgid "Average booking value"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:66
+msgid "Back to Bookings"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:53
+msgid "Back to Branches"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:66
+msgid "Back to Customers"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:56
+msgid "Back to Services"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffFormView.php:58
+msgid "Back to Staff"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:71
+msgid "Back to Vehicles"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:59
+msgid "Back to Wash Bays"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:163
+msgid "Back to all bookings"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:163
+msgid "Booking %s"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:98
+msgid "Booking at %1$s. All times are %2$s."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:316
+msgid "Booking cancelled."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:309
+msgid "Booking completed."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:134
+msgid "Booking created."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:322
+msgid "Booking marked as a no-show."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:185
+msgid "Booking reference"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:191
+msgid "Booking reference, e.g. BK-000123"
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:228
+msgid "Booking rescheduled."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:302
+msgid "Booking started."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:189
+msgid "Booking times are stored in UTC and shown in this timezone."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:58
+msgid "Bookings"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:162
+msgid "Bookings by status"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:134
+msgid "Bookings in period"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:101
+msgid "Bookings today"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:284
+msgid "Branch"
+msgstr ""
+
+#: src/Admin/Branch/BranchController.php:132
+msgid "Branch activated."
+msgstr ""
+
+#: src/Admin/Branch/BranchController.php:89
+msgid "Branch created."
+msgstr ""
+
+#: src/Admin/Branch/BranchController.php:136
+msgid "Branch deactivated."
+msgstr ""
+
+#: src/Admin/Branch/BranchController.php:95
+msgid "Branch updated."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:41
+msgid "Branches"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:176
+msgid "Business"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:623
+msgid "Cancel"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:610
+msgid "Cancelled"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:105
+msgid "Cancelled / no-show"
+msgstr ""
+
+#: src/Core/Security/Capabilities.php:99
+msgid "Car Wash Manager"
+msgstr ""
+
+#: src/Core/Security/Capabilities.php:108
+msgid "Car Wash Staff"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:66
+msgid "Catalogue for %s."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:405
+msgid "Change services"
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:173
+msgid "Choose the customer to transfer this vehicle to."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:506
+msgid "Chosen from the customer you came from."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:118
+msgid "City"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:262
+msgid "Clear"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:140
+msgid "Colour"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:122
+msgid "Company name"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:622
+msgid "Complete"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:609
+msgid "Completed"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:131
+msgid "Completed booking value"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:132
+msgid "Completed bookings"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:104
+msgid "Completed today"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:121
+msgid "Country code"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:134
+msgid "Create Booking"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:133
+msgid "Create Branch"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:121
+msgid "Create Service"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:111
+msgid "Create Wash Bay"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:212
+msgid "Currency"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:212
+msgid "Customer"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:374
+msgid "Customer #%d"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:215
+msgid "Customer #%d (no longer on file)"
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:98
+msgid "Customer added."
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:154
+msgid "Customer deactivated."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:76
+msgid "Customer of %s."
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:150
+msgid "Customer reinstated."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:170
+msgid "Customer type"
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:111
+msgid "Customer updated."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:45
+msgid "Customers"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:49
+msgid "Dashboard"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:77
+msgid "Data & privacy"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:137
+msgid "Database schema version"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:576
+msgid "Date"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:166
+msgid "Deactivate"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:113
+msgid "Default"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:167
+msgid "Description"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:177
+msgid "Determines which name fields below are used."
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:99
+msgid "Diagnostics"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:208
+msgid "Display order"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:171
+msgid "Duration"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:107
+msgid "Duration (minutes)"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:155
+msgid "Edit"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:45
+msgid "Edit Branch"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:56
+msgid "Edit Customer"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:46
+msgid "Edit Service"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffFormView.php:48
+msgid "Edit Staff Member"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:61
+msgid "Edit Vehicle"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:49
+msgid "Edit Wash Bay"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:109
+msgid "Email"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:157
+msgid "Enter the amount as a decimal, for example 75.00."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:256
+msgid "Filter"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:194
+msgid "Find"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:108
+msgid "First name"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:124
+msgid "For a business customer."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:110
+msgid "For an individual customer."
+msgstr ""
+
+#: src/Admin/Staff/View/StaffListView.php:234
+msgid "Former"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:245
+msgid "From date"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:110
+msgid "How long a bay is occupied by this service."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:89
+msgid "Identifier"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:195
+msgid "Identifies this customer at this branch, so it cannot be shared with another."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:608
+msgid "In progress"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayListView.php:224
+msgid "In service"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:127
+msgid "Inactive"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:104
+msgid "Include the country code, for example +966 50 000 0000."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:173
+msgid "Individual"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:219
+msgid "Internal"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:97
+msgid "Label"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:115
+msgid "Last name"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:264
+msgid "Line total"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:105
+msgid "Log level"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:131
+msgid "Make"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:207
+msgid "Marketing"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:263
+msgid "Minutes"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:132
+msgid "Model"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:267
+msgid "Moves this vehicle to another customer at this branch. Its bookings stay with the vehicle."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:81
+msgid "Name"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:155
+msgid "Name or phone number"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:61
+msgid "New Booking"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:287
+msgid "New owner"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:153
+msgid "No activity today."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:152
+msgid "No booking at this branch has the reference %s."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:160
+msgid "No booking was specified."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:81
+msgid "No bookings at this branch yet."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:88
+msgid "No bookings in this period."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:82
+msgid "No bookings match these filters."
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:60
+msgid "No bookings today yet."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:103
+msgid "No branch was specified."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchListView.php:198
+msgid "No branches yet. Add one to start taking bookings."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:198
+msgid "No completed bookings in this period."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:240
+msgid "No completed services in this period."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:81
+msgid "No customer matched that search."
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:142
+msgid "No customer was specified."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:80
+msgid "No customers at this branch yet."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:267
+msgid "No email held"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffListView.php:225
+msgid "No phone number held"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:136
+msgid "No service was specified."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:58
+msgid "No services in this catalogue yet."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:123
+msgid "No staff member was specified."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:158
+msgid "No vehicle matched that search."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:123
+msgid "No vehicle was specified."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:157
+msgid "No vehicles at this branch yet."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:128
+msgid "No wash bay was specified."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:611
+msgid "No-show"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffListView.php:58
+msgid "Nobody is on this roster yet."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:243
+msgid "Notes"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:144
+msgid "Nothing further scheduled today."
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:135
+msgid "Nothing is in progress right now."
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:89
+msgid "Off by default. When on, uninstalling permanently deletes all plugin data and cannot be undone."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:181
+msgid "Offer this service to customers"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:85
+msgid "On uninstall"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:198
+msgid "One of those services no longer exists."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:185
+msgid "One of those staff members no longer exists."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:190
+msgid "One of those wash bays no longer exists."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:600
+msgid "Optional, and fixed once the booking is created."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:133
+msgid "Optional."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:140
+msgid "Optional. A language tag such as "ar" or "en-GB"."
+msgstr ""
+
+#: src/Admin/Staff/View/StaffFormView.php:146
+msgid "Optional. Clearing it removes the number on file."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:117
+msgid "Optional. For an individual customer."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:337
+msgid "Optional. Internal only."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:222
+msgid "Optional. Internal only; never shown to the customer."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:169
+msgid "Optional. Shown wherever the service is offered."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:147
+msgid "Optional. Up to 17 characters."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:168
+msgid "Order"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:194
+msgid "Order saved."
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayListView.php:225
+msgid "Out of service"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:183
+msgid "Owner"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:208
+msgid "Period (UTC)"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:91
+msgid "Permanent: it identifies this branch in links and records."
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:87
+msgid "Permanently delete all plugin data when the plugin is uninstalled"
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:343
+msgid "Permission denied"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:101
+msgid "Phone"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:123
+msgid "Plate"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:183
+msgid "Plate, make or model"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:134
+msgid "Plugin version"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:138
+msgid "Preferred language"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:462
+msgid "Price"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:290
+msgid "Prices were fixed when the booking was taken; later catalogue changes do not affect it."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:262
+msgid "Quantity"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:152
+msgid "Recent activity"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:210
+msgid "Record only what the customer actually agreed to."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:204
+msgid "Reference"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:157
+msgid "Register Vehicle"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:91
+msgid "Register a customer before adding a vehicle — a vehicle belongs to its owner."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:76
+msgid "Register a customer before taking a booking."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:87
+msgid "Register a vehicle before taking a booking."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:301
+msgid "Reinstate"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffListView.php:258
+msgid "Remove from roster"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:410
+msgid "Replaces the whole line-up, and re-reads current catalogue prices. Set 0 to remove a service."
+msgstr ""
+
+#: src/Admin/Menu/AdminMenu.php:193
+msgid "Reports"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:361
+msgid "Reschedule"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:269
+msgid "Retire"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:247
+msgid "Retired"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:351
+msgid "Return to service"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:94
+msgid "Revenue by day"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:95
+msgid "Revenue by month"
+msgstr ""
+
+#: src/Admin/Staff/View/StaffFormView.php:68
+msgid "Roster for %s."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:132
+msgid "Save Changes"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:93
+msgid "Save Order"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:436
+msgid "Save Services"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:56
+msgid "Save Settings"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:607
+msgid "Scheduled"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:158
+msgid "Search"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:149
+msgid "Search customers"
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerListView.php:63
+msgid "Search results for: %s"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:177
+msgid "Search vehicles"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:260
+msgid "Service"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:144
+msgid "Service activated."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:100
+msgid "Service created."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:148
+msgid "Service retired."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:108
+msgid "Service updated."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:125
+msgid "Services"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:254
+msgid "Services on this booking"
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:182
+msgid "Services updated."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:129
+msgid "Set a quantity to include a service. Leave it at 0 to omit it."
+msgstr ""
+
+#: src/Admin/Menu/AdminMenu.php:206
+msgid "Settings"
+msgstr ""
+
+#: src/Admin/Settings/SettingsController.php:66
+msgid "Settings saved."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:76
+msgid "Show all vehicles"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:279
+msgid "Staff"
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:90
+msgid "Staff member added."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:131
+msgid "Staff member reinstated."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:135
+msgid "Staff member removed from the roster."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:96
+msgid "Staff member updated."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:621
+msgid "Start"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:205
+msgid "Status"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:300
+msgid "Switch"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:148
+msgid "System information"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayListView.php:249
+msgid "Take out of service"
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:188
+msgid "That booking no longer exists."
+msgstr ""
+
+#: src/Admin/Branch/BranchController.php:100
+msgid "That branch no longer exists."
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:159
+msgid "That customer no longer exists."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:270
+msgid "That is not something this booking can do right now."
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:139
+msgid "That record no longer exists."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:153
+msgid "That service no longer exists."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:140
+msgid "That staff member no longer exists."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:144
+msgid "That vehicle no longer exists."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:145
+msgid "That wash bay no longer exists."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:84
+msgid "The location as staff and customers refer to it."
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:120
+msgid "The minimum severity recorded to the log. Lower it only while diagnosing a problem."
+msgstr ""
+
+#: src/Admin/Staff/View/StaffFormView.php:99
+msgid "The name colleagues and customers know this person by."
+msgstr ""
+
+#: src/Admin/Notice/NoticeService.php:63
+msgid "The plugin may not work correctly until this is resolved."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:566
+msgid "The vehicle must belong to the customer chosen above."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:231
+msgid "The vehicle takes its branch from its owner."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:315
+msgid "This booking is %s and can no longer be changed."
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayListView.php:58
+msgid "This branch has no wash bays yet."
+msgstr ""
+
+#: src/Admin/Customer/View/CustomerFormView.php:209
+msgid "This customer agreed to receive marketing"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:153
+msgid "This customer has no vehicles yet."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:565
+msgid "This customer\'s vehicles."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:339
+msgid "This month"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:186
+msgid "This vehicle\'s owner is no longer on file."
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:338
+msgid "This week"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:217
+msgid "Three-letter ISO code, for example SAR."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:216
+msgid "Three-letter ISO code. Locked once this branch has bookings."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:584
+msgid "Time"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:368
+msgid "Times are %s. The duration stays the same."
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:171
+msgid "Timezone"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:252
+msgid "To date"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:337
+msgid "Today"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:279
+msgid "Top customers"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:235
+msgid "Top services"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:226
+msgid "Total"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:304
+msgid "Transfer"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:262
+msgid "Transfer ownership"
+msgstr ""
+
+#: src/Admin/Branch/View/BranchFormView.php:124
+msgid "Two letters, for example SA."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:126
+msgid "Two vehicles in service at one branch cannot share a plate."
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:314
+msgid "Type"
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:182
+msgid "Unchecked, it stays bookable by staff but is hidden from customers."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:261
+msgid "Unit price"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:252
+msgid "Units"
+msgstr ""
+
+#: src/Admin/Settings/View/SettingsView.php:181
+msgid "Unknown"
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:143
+msgid "Upcoming today"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:144
+msgid "VIN"
+msgstr ""
+
+#: src/Admin/Reports/View/ReportsView.php:210
+msgid "Value"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:219
+msgid "Vehicle"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:386
+msgid "Vehicle #%d"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:222
+msgid "Vehicle #%d (no longer on file)"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:81
+msgid "Vehicle at %s."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:139
+msgid "Vehicle deactivated."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:88
+msgid "Vehicle registered."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:135
+msgid "Vehicle returned to service."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:180
+msgid "Vehicle transferred."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:95
+msgid "Vehicle updated."
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:277
+msgid "Vehicles"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:71
+msgid "Vehicles of %s."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:179
+msgid "Visibility"
+msgstr ""
+
+#: src/Admin/Menu/AdminMenu.php:142
+msgid "Wash Bays"
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:93
+msgid "Wash bay created."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:136
+msgid "Wash bay returned to service."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:140
+msgid "Wash bay taken out of service."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:99
+msgid "Wash bay updated."
+msgstr ""
+
+#: src/Admin/Dashboard/View/DashboardView.php:280
+msgid "Wash bays"
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:69
+msgid "Wash bays at %s."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/View/ServiceFormView.php:97
+msgid "What customers and staff call this service."
+msgstr ""
+
+#: src/Admin/WashBay/View/WashBayFormView.php:101
+msgid "What staff call this bay, such as "Bay 1". Two bays in service cannot share a label."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:206
+msgid "When"
+msgstr ""
+
+#: src/Admin/Vehicle/View/VehicleFormView.php:136
+msgid "Year"
+msgstr ""
+
+#: src/Admin/Booking/BookingController.php:342
+msgid "You do not have permission to manage bookings."
+msgstr ""
+
+#: src/Admin/Branch/BranchController.php:165
+msgid "You do not have permission to manage branches."
+msgstr ""
+
+#: src/Admin/Customer/CustomerController.php:173
+msgid "You do not have permission to manage customers."
+msgstr ""
+
+#: src/Admin/Settings/SettingsController.php:79
+msgid "You do not have permission to manage settings."
+msgstr ""
+
+#: src/Admin/Staff/StaffController.php:199
+msgid "You do not have permission to manage staff."
+msgstr ""
+
+#: src/Admin/ServiceCatalog/ServiceController.php:212
+msgid "You do not have permission to manage the service catalogue."
+msgstr ""
+
+#: src/Admin/Vehicle/VehicleController.php:201
+msgid "You do not have permission to manage vehicles."
+msgstr ""
+
+#: src/Admin/WashBay/WashBayController.php:204
+msgid "You do not have permission to manage wash bays."
+msgstr ""
+
+#: src/Admin/Reports/ReportsScreen.php:63
+msgid "You do not have permission to view reports."
+msgstr ""
+
+#: src/Admin/Dashboard/DashboardScreen.php:61
+msgid "You do not have permission to view the dashboard."
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:519
+msgid "— Select a customer —"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingFormView.php:551
+msgid "— Select a vehicle —"
+msgstr ""
+
+#: src/Admin/Booking/View/BookingListView.php:468
+msgid "%d booking"
+msgid_plural "%d bookings"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Branch/View/BranchListView.php:232
+msgid "%d branch"
+msgid_plural "%d branches"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Customer/View/CustomerListView.php:355
+msgid "%d customer"
+msgid_plural "%d customers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:235
+msgid "%d minute"
+msgid_plural "%d minutes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/ServiceCatalog/View/ServiceListView.php:324
+msgid "%d service"
+msgid_plural "%d services"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Staff/View/StaffListView.php:313
+msgid "%d staff member"
+msgid_plural "%d staff members"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/Vehicle/View/VehicleListView.php:423
+msgid "%d vehicle"
+msgid_plural "%d vehicles"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/Admin/WashBay/View/WashBayListView.php:304
+msgid "%d wash bay"
+msgid_plural "%d wash bays"
+msgstr[0] ""
+msgstr[1] ""
+
