@@ -48,7 +48,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v1.0.0
-          name: Tasbeeh Counter v1.0.0 (Android)
+          name: Tasbeeh Counter (Android) — latest build
           body: |
             APK بنسخة تجريبية (debug) لتطبيق عدّاد التسبيح.
             حمّل الملف `app-debug.apk` من الأسفل وثبّته على جهاز أندرويد
