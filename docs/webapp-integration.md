@@ -1,0 +1,84 @@
+# Web App ↔ WordPress REST integration
+
+The React frontend in [`/webapp`](../webapp) talks to the plugin through a small
+REST surface under the `autowash/v1` namespace. This document lists the
+endpoints the frontend expects, so they can be implemented in the plugin's
+presentation layer (a new `src/Rest/` package alongside `src/Admin/`).
+
+The frontend contract lives in `webapp/src/api/client.ts` (`ApiClient`) and the
+JSON shapes in `webapp/src/types.ts`. Keep the two in sync.
+
+## Endpoints
+
+All are branch-scoped (the current branch is resolved server-side from the
+user's context or a `?branch=` query, mirroring the admin screens) and require
+the same capabilities the matching admin screen already checks.
+
+| Method | Path | Returns | Capability |
+|--------|------|---------|------------|
+| GET | `/dashboard/summary` | `DashboardSummary` | `manage_bookings` |
+| GET | `/dashboard/schedule` | `ScheduleItem[]` | `manage_bookings` |
+| GET | `/dashboard/revenue?range=today\|week\|month\|year` | `RevenuePoint[]` | `view_reports` |
+| GET | `/bookings` | `Booking[]` | `manage_bookings` |
+| GET | `/customers` | `Customer[]` | `manage_customers` |
+| GET | `/customers/{id}/history` | `ServiceHistoryEntry[]` | `manage_customers` |
+| GET | `/vehicles` | `Vehicle[]` | `manage_vehicles` |
+| GET | `/services` | `Service[]` | `manage_catalog` |
+
+Writes (create/update booking, register customer/vehicle, etc.) will be added
+as `POST`/`PUT`/`DELETE` on the same resources in the next iteration; the
+application services that back them already exist (`BookingService`,
+`CustomerService`, `VehicleService`, `ServiceCatalogService`, `ReportService`).
+
+## JSON shapes
+
+See `webapp/src/types.ts` for the authoritative definitions. Summary:
+
+```jsonc
+// GET /dashboard/summary
+{
+  "todayRevenue": 1240, "carsToday": 37, "bookingsToday": 42,
+  "pendingBookings": 8, "newCustomers": 5, "averageRating": 4.8,
+  "averageTicket": 33.5, "returningRate": 68
+}
+
+// GET /bookings  → Booking[]
+{
+  "id": 1042, "customer": "Ahmed", "vehicle": "BMW X5", "service": "Premium",
+  "date": "20 Aug", "time": "10:00", "status": "confirmed", "amount": 35
+}
+```
+
+`status` is one of: `pending`, `confirmed`, `in_progress`, `completed`,
+`cancelled`, `no_show` (matches `Domain\Booking\BookingStatus`).
+
+## Registering routes (sketch)
+
+A `RestController implements SubscriberInterface` subscribed to `rest_api_init`:
+
+```php
+register_rest_route('autowash/v1', '/dashboard/summary', [
+    'methods'             => 'GET',
+    'callback'            => [$this->dashboard, 'summary'],
+    'permission_callback' => fn () => current_user_can(Capabilities::MANAGE_BOOKINGS),
+]);
+```
+
+The callback delegates to the existing application services and returns the
+DTOs as arrays via `rest_ensure_response(...)`.
+
+## Auth
+
+For a same-origin embed (the app served from wp-admin) WordPress cookie auth +
+a nonce (`X-WP-Nonce`) is enough — the frontend already sends
+`credentials: "include"`. For a separately hosted frontend, use Application
+Passwords or JWT and set `VITE_API_BASE` to the absolute WordPress URL.
+
+## Switching the frontend to live data
+
+```bash
+cd webapp
+cp .env.example .env
+# set VITE_API_MODE=rest  and  VITE_WP_URL / VITE_API_BASE
+npm run dev
+```
