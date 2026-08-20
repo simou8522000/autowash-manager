@@ -1,0 +1,137 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AutoWashManager\Rest;
+
+use AutoWashManager\Domain\Booking\Booking;
+use AutoWashManager\Domain\Branch\Branch;
+use AutoWashManager\Domain\Customer\Customer;
+use AutoWashManager\Domain\ServiceCatalog\Service;
+use AutoWashManager\Domain\Shared\Money;
+use AutoWashManager\Domain\Vehicle\Vehicle;
+use DateTimeZone;
+
+/**
+ * Maps domain aggregates to the plain arrays the SparkleWash web app consumes.
+ *
+ * The shapes here are the server side of the contract documented in
+ * docs/webapp-integration.md and typed in webapp/src/types.ts. Money is emitted
+ * as a major-unit float (e.g. 35.0) because the frontend formats currency
+ * itself; identifiers are integers.
+ */
+final class Serializer
+{
+    /**
+     * @return array{id:int,name:string,currency:string,timezone:string}
+     */
+    public function branch(Branch $branch): array
+    {
+        return [
+            'id'       => $branch->requireId()->toInt(),
+            'name'     => $branch->name(),
+            'currency' => (string) $branch->currency(),
+            'timezone' => $branch->timezone()->toDateTimeZone()->getName(),
+        ];
+    }
+
+    /**
+     * @return array{id:int,name:string,price:float,durationMinutes:int,features:list<string>,onlineBookable:bool}
+     */
+    public function service(Service $service): array
+    {
+        $description = $service->description();
+
+        return [
+            'id'              => $service->requireId()->toInt(),
+            'name'            => $service->name(),
+            'price'           => $this->money($service->price()),
+            'durationMinutes' => $service->durationMinutes(),
+            'features'        => null !== $description && '' !== $description ? [$description] : [],
+            'onlineBookable'  => $service->isPublic(),
+        ];
+    }
+
+    /**
+     * @return array{id:int,label:string,brand:string,model:string,year:int,color:string,plate:string,ownerId:int}
+     */
+    public function vehicle(Vehicle $vehicle): array
+    {
+        $make  = $vehicle->make() ?? '';
+        $model = $vehicle->model() ?? '';
+        $label = trim($make . ' ' . $model);
+
+        return [
+            'id'      => $vehicle->requireId()->toInt(),
+            'label'   => '' !== $label ? $label : $vehicle->plate()->display(),
+            'brand'   => $make,
+            'model'   => $model,
+            'year'    => $vehicle->modelYear() ?? 0,
+            'color'   => $vehicle->color() ?? '',
+            'plate'   => $vehicle->plate()->display(),
+            'ownerId' => $vehicle->customerId()->toInt(),
+        ];
+    }
+
+    /**
+     * Visits / spent / last-visit are derived metrics not yet projected in the
+     * domain; they are reported as zero until a reporting projection supplies
+     * them (see docs/webapp-integration.md).
+     *
+     * @return array{id:int,name:string,phone:string,visits:int,spent:float,lastVisit:string,notes:string|null}
+     */
+    public function customer(Customer $customer): array
+    {
+        return [
+            'id'        => $customer->requireId()->toInt(),
+            'name'      => $customer->name()->displayName(),
+            'phone'     => (string) $customer->phone(),
+            'visits'    => 0,
+            'spent'     => 0.0,
+            'lastVisit' => '',
+            'notes'     => $customer->notes(),
+        ];
+    }
+
+    /**
+     * @return array{id:int,customer:string,vehicle:string,service:string,date:string,time:string,status:string,amount:float}
+     */
+    public function booking(Booking $booking, string $customerName, string $vehicleLabel, DateTimeZone $tz): array
+    {
+        $start = $booking->window()->start->setTimezone($tz);
+
+        return [
+            'id'       => $booking->requireId()->toInt(),
+            'customer' => $customerName,
+            'vehicle'  => $vehicleLabel,
+            'service'  => $this->serviceLabel($booking),
+            'date'     => $start->format('d M'),
+            'time'     => $start->format('H:i'),
+            'status'   => $booking->status()->value,
+            'amount'   => $this->money($booking->total()),
+        ];
+    }
+
+    public function money(Money $money): float
+    {
+        return (float) $money->toDecimalString();
+    }
+
+    /**
+     * A short label for a booking's work: the first line's name, plus a "+N"
+     * when there are more.
+     */
+    private function serviceLabel(Booking $booking): string
+    {
+        $lines = $booking->lines();
+
+        if ([] === $lines) {
+            return $booking->reference()->value;
+        }
+
+        $first = $lines[0]->name();
+        $extra = count($lines) - 1;
+
+        return $extra > 0 ? sprintf('%s +%d', $first, $extra) : $first;
+    }
+}

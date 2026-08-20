@@ -110,7 +110,29 @@ function restClient(base: string): ApiClient {
   };
 }
 
+/**
+ * Wraps a client so that any method which rejects (endpoint not implemented
+ * yet, network error, 4xx/5xx) transparently falls back to the mock. This is
+ * what lets the REST backend grow incrementally: pages backed by a live
+ * endpoint show real data, the rest keep working on sample data — with no
+ * page-level branching.
+ */
+function withFallback(primary: ApiClient, fallback: ApiClient): ApiClient {
+  const proxy = {} as ApiClient;
+  (Object.keys(fallback) as (keyof ApiClient)[]).forEach((key) => {
+    (proxy[key] as unknown) = async (...args: unknown[]) => {
+      try {
+        return await (primary[key] as (...a: unknown[]) => Promise<unknown>)(...args);
+      } catch {
+        return (fallback[key] as (...a: unknown[]) => Promise<unknown>)(...args);
+      }
+    };
+  });
+  return proxy;
+}
+
 const mode = import.meta.env.VITE_API_MODE ?? "mock";
 const base = import.meta.env.VITE_API_BASE ?? "/wp-json/autowash/v1";
 
-export const api: ApiClient = mode === "rest" ? restClient(base) : mockClient;
+export const api: ApiClient =
+  mode === "rest" ? withFallback(restClient(base), mockClient) : mockClient;

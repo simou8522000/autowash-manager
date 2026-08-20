@@ -8,6 +8,29 @@ presentation layer (a new `src/Rest/` package alongside `src/Admin/`).
 The frontend contract lives in `webapp/src/api/client.ts` (`ApiClient`) and the
 JSON shapes in `webapp/src/types.ts`. Keep the two in sync.
 
+## Implementation status
+
+The read layer is live in `src/Rest/` (`RestController`, `BranchContext`,
+`Serializer`), wired by `RestProvider` and registered lazily on `rest_api_init`
+(REST requests only). Implemented now:
+
+- ✅ `GET /dashboard/summary` — combines `DashboardService` + `ReportService`
+- ✅ `GET /bookings`
+- ✅ `GET /customers`
+- ✅ `GET /customers/{id}/history`
+- ✅ `GET /vehicles`
+- ✅ `GET /services`
+
+Not yet implemented server-side (dashboard schedule/revenue, employees,
+payments, inventory, reports, whatsapp, loyalty, coupons). The frontend REST
+client **falls back to mock data per-endpoint** (`withFallback` in
+`client.ts`), so the whole app keeps working while backend coverage grows —
+live endpoints show real data, the rest show sample data.
+
+**Derived metrics** the domain does not yet project (customer visits/spent/
+last-visit, dashboard rating and returning-rate, new-customers) are emitted as
+`0`/empty for now; they await a reporting projection.
+
 ## Endpoints
 
 All are branch-scoped (the current branch is resolved server-side from the
