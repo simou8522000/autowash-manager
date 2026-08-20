@@ -81,6 +81,79 @@ export interface Service {
   onlineBookable: boolean;
 }
 
+export interface Employee {
+  id: number;
+  name: string;
+  role: string;
+  carsToday: number;
+  status: "working" | "off";
+  carsTotal: number;
+  revenueGenerated: number;
+  avgServiceMinutes: number;
+  commissionPct: number;
+  rating: number;
+}
+
+export interface PaymentSummary {
+  total: number;
+  methods: { method: string; icon: string; amount: number }[];
+}
+export interface Invoice {
+  id: string;
+  customer: string;
+  amount: number;
+  method: string;
+}
+
+export interface InventoryItem {
+  id: number;
+  name: string;
+  unit: string;
+  stock: number;
+  minimum: number;
+}
+
+export interface ReportData {
+  revenue: { today: number; week: number; month: number };
+  topServices: { name: string; count: number }[];
+  customers: { newCustomers: number; returning: number; retentionPct: number; mostValuable: string };
+  employees: { name: string; cars: number; revenue: number; avgMinutes: number }[];
+}
+
+export interface WhatsAppTemplate {
+  trigger: string;
+  when: string;
+  emoji: string;
+  message: string;
+}
+export interface WhatsAppStats {
+  sent: number;
+  deliveryPct: number;
+  reviewPct: number;
+  reschedulesSaved: number;
+}
+
+export interface LoyaltyMember {
+  id: number;
+  name: string;
+  visits: number;
+  points: number;
+}
+export interface LoyaltyRules {
+  earnRate: string;
+  redemption: string;
+  punchCard: string;
+  expiry: string;
+}
+
+export interface Coupon {
+  code: string;
+  discount: string;
+  validity: string;
+  uses: number;
+  revenue: number;
+}
+
 export const CURRENCY = "€";
 
 export function money(amount: number): string {

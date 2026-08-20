@@ -2,10 +2,19 @@ import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout";
 import { Stub } from "./components/ui";
 import Bookings from "./pages/Bookings";
+import Coupons from "./pages/Coupons";
 import Customers from "./pages/Customers";
 import Dashboard from "./pages/Dashboard";
+import Employees from "./pages/Employees";
+import Inventory from "./pages/Inventory";
+import Loyalty from "./pages/Loyalty";
+import Online from "./pages/Online";
+import Payments from "./pages/Payments";
+import Reports from "./pages/Reports";
 import Services from "./pages/Services";
+import Settings from "./pages/Settings";
 import Vehicles from "./pages/Vehicles";
+import WhatsApp from "./pages/WhatsApp";
 
 export default function App() {
   return (
@@ -16,15 +25,15 @@ export default function App() {
         <Route path="customers" element={<Customers />} />
         <Route path="vehicles" element={<Vehicles />} />
         <Route path="services" element={<Services />} />
-        <Route path="employees" element={<Stub title="Employees" emoji="👨‍🔧" />} />
-        <Route path="payments" element={<Stub title="Payments" emoji="💳" />} />
-        <Route path="inventory" element={<Stub title="Inventory" emoji="📦" />} />
-        <Route path="reports" element={<Stub title="Reports" emoji="📊" />} />
-        <Route path="whatsapp" element={<Stub title="WhatsApp Automation" emoji="📱" />} />
-        <Route path="loyalty" element={<Stub title="Loyalty" emoji="🎁" />} />
-        <Route path="coupons" element={<Stub title="Coupons" emoji="🎟️" />} />
-        <Route path="online" element={<Stub title="Online Booking" emoji="🌐" />} />
-        <Route path="settings" element={<Stub title="Settings" emoji="⚙️" />} />
+        <Route path="employees" element={<Employees />} />
+        <Route path="payments" element={<Payments />} />
+        <Route path="inventory" element={<Inventory />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="whatsapp" element={<WhatsApp />} />
+        <Route path="loyalty" element={<Loyalty />} />
+        <Route path="coupons" element={<Coupons />} />
+        <Route path="online" element={<Online />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Stub title="Page not found" emoji="🔍" />} />
       </Route>
     </Routes>

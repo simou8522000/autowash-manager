@@ -1,13 +1,23 @@
 import type {
   Booking,
+  Coupon,
   Customer,
   DashboardSummary,
+  Employee,
+  InventoryItem,
+  Invoice,
+  LoyaltyMember,
+  LoyaltyRules,
+  PaymentSummary,
+  ReportData,
   RevenuePoint,
   RevenueRange,
   ScheduleItem,
   Service,
   ServiceHistoryEntry,
   Vehicle,
+  WhatsAppStats,
+  WhatsAppTemplate,
 } from "../types";
 
 export const dashboardSummary: DashboardSummary = {
@@ -80,4 +90,77 @@ export const services: Service[] = [
   { id: 1, name: "Basic Wash", price: 15, durationMinutes: 20, features: ["Exterior cleaning", "Drying"], onlineBookable: true },
   { id: 2, name: "Premium Wash", price: 30, durationMinutes: 45, features: ["Exterior", "Interior", "Wax"], onlineBookable: true },
   { id: 3, name: "Full Detail", price: 80, durationMinutes: 150, features: ["Interior deep cleaning", "Exterior polish", "Wax", "Engine cleaning"], onlineBookable: false },
+];
+
+export const employees: Employee[] = [
+  { id: 1, name: "Ahmed", role: "Washer", carsToday: 6, status: "working", carsTotal: 126, revenueGenerated: 3840, avgServiceMinutes: 28, commissionPct: 10, rating: 4.9 },
+  { id: 2, name: "Omar", role: "Detailer", carsToday: 3, status: "working", carsTotal: 84, revenueGenerated: 4120, avgServiceMinutes: 52, commissionPct: 12, rating: 4.8 },
+  { id: 3, name: "Ali", role: "Manager", carsToday: 0, status: "working", carsTotal: 0, revenueGenerated: 0, avgServiceMinutes: 0, commissionPct: 0, rating: 5.0 },
+];
+
+export const paymentSummary: PaymentSummary = {
+  total: 1240,
+  methods: [
+    { method: "Cash", icon: "💵", amount: 420 },
+    { method: "Card", icon: "💳", amount: 680 },
+    { method: "Online", icon: "🌐", amount: 140 },
+    { method: "Bank Transfer", icon: "🏦", amount: 0 },
+  ],
+};
+
+export const invoices: Invoice[] = [
+  { id: "#1042", customer: "Ahmed", amount: 35, method: "💳 Card" },
+  { id: "#1041", customer: "Youssef", amount: 80, method: "🌐 Online" },
+  { id: "#1040", customer: "Mohammed", amount: 15, method: "💵 Cash" },
+  { id: "#1039", customer: "Karim", amount: 25, method: "💳 Card" },
+];
+
+export const inventory: InventoryItem[] = [
+  { id: 1, name: "Car Shampoo", unit: "L", stock: 12, minimum: 5 },
+  { id: 2, name: "Wax", unit: "L", stock: 18, minimum: 6 },
+  { id: 3, name: "Tire Cleaner", unit: "L", stock: 9, minimum: 4 },
+  { id: 4, name: "Glass Cleaner", unit: "L", stock: 22, minimum: 5 },
+  { id: 5, name: "Microfiber Cloths", unit: "pcs", stock: 14, minimum: 30 },
+  { id: 6, name: "Interior Cleaner", unit: "L", stock: 16, minimum: 5 },
+];
+
+export const reportData: ReportData = {
+  revenue: { today: 1240, week: 7820, month: 28430 },
+  topServices: [
+    { name: "Premium Wash", count: 342 },
+    { name: "Basic Wash", count: 210 },
+    { name: "Interior", count: 125 },
+    { name: "Full Detail", count: 48 },
+  ],
+  customers: { newCustomers: 62, returning: 418, retentionPct: 68, mostValuable: "Youssef · €910" },
+  employees: [
+    { name: "Ahmed", cars: 126, revenue: 3840, avgMinutes: 28 },
+    { name: "Omar", cars: 84, revenue: 4120, avgMinutes: 52 },
+  ],
+};
+
+export const whatsappTemplates: WhatsAppTemplate[] = [
+  { trigger: "On booking confirmed", when: "On booking confirmed", emoji: "✅", message: "Hello Ahmed, your car wash appointment is confirmed for tomorrow at 10:00 AM. 🚗✨" },
+  { trigger: "24h reminder", when: "24h before", emoji: "🔔", message: "Reminder: your appointment is tomorrow at 10:00 AM. Reply CANCEL to reschedule." },
+  { trigger: "2h reminder", when: "2h before", emoji: "⏰", message: "See you soon! Your wash is in 2 hours at SparkleWash Downtown. 📍" },
+  { trigger: "Review request", when: "After service", emoji: "⭐", message: "Thank you for visiting us! How was your experience? ⭐ Tap to leave a review 👉" },
+];
+export const whatsappStats: WhatsAppStats = { sent: 1204, deliveryPct: 96, reviewPct: 38, reschedulesSaved: 12 };
+
+export const loyaltyMembers: LoyaltyMember[] = [
+  { id: 1, name: "Ahmed Ben Ali", visits: 14, points: 420 },
+  { id: 3, name: "Youssef Karim", visits: 22, points: 910 },
+  { id: 2, name: "Fatima Nazari", visits: 7, points: 245 },
+];
+export const loyaltyRules: LoyaltyRules = {
+  earnRate: "€1 spent = 1 point",
+  redemption: "500 pts = €10 discount",
+  punchCard: "5 washes → 1 Free Wash",
+  expiry: "12 months",
+};
+
+export const coupons: Coupon[] = [
+  { code: "SUMMER20", discount: "20% OFF", validity: "20 Aug → 31 Aug", uses: 48, revenue: 620 },
+  { code: "FIRST10", discount: "€10 OFF", validity: "New customers only", uses: 132, revenue: 1320 },
+  { code: "DETAIL15", discount: "15% OFF", validity: "Full Detail only", uses: 21, revenue: 310 },
 ];

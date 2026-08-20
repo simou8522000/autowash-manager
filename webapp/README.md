@@ -51,18 +51,17 @@ webapp/src/
 │   ├── Layout.tsx            # الشريط الجانبي + الشريط العلوي + القائمة
 │   └── ui.tsx                # StatCard، StatusBadge، Avatar…
 └── pages/
-    ├── Dashboard.tsx         ✅ مكتملة (KPIs + رسم بياني + جدول اليوم)
-    ├── Bookings.tsx          ✅ مكتملة (قائمة + عرض تقويم)
-    ├── Customers.tsx         ✅ مكتملة (قائمة + ملف العميل)
-    ├── Vehicles.tsx          ✅ مكتملة
-    ├── Services.tsx          ✅ مكتملة
-    └── (بقية الأقسام)         🚧 مهيّأة في التوجيه، تُبنى تِباعاً
+    └── *.tsx                 ✅ كل الأقسام الـ14 مبنية وتقرأ من طبقة الـ API
 ```
 
-## الأقسام المنجزة والقادمة
+## الأقسام (كلها منجزة ✅)
 
-- ✅ **Dashboard, Bookings, Customers, Vehicles, Services** — مبنية وتقرأ من طبقة الـ API.
-- 🚧 **Employees, Payments, Inventory, Reports, WhatsApp, Loyalty, Coupons, Online Booking, Settings** — الصفحات مربوطة في التوجيه (شاشات مبدئية)، وتُبنى بالكامل في التكرارات القادمة.
+Dashboard · Bookings (قائمة + تقويم) · Customers (+ملف) · Vehicles (+ملف) ·
+Services · Employees (+أداء) · Payments (+فواتير) · Inventory (تنبيه نقص) ·
+Reports · WhatsApp Automation · Loyalty · Coupons · Online Booking · Settings.
+
+جميعها تقرأ عبر `ApiClient` (mock الآن، REST لاحقاً). الخطوة التالية: **عمليات
+الكتابة** (إنشاء/تعديل) ونقاط REST على جهة ووردبريس.
 
 ## الخطوة التالية على جهة ووردبريس
 

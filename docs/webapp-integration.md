@@ -24,6 +24,21 @@ the same capabilities the matching admin screen already checks.
 | GET | `/customers/{id}/history` | `ServiceHistoryEntry[]` | `manage_customers` |
 | GET | `/vehicles` | `Vehicle[]` | `manage_vehicles` |
 | GET | `/services` | `Service[]` | `manage_catalog` |
+| GET | `/employees` | `Employee[]` | `manage_branches` |
+| GET | `/payments/summary` | `PaymentSummary` | `view_reports` |
+| GET | `/payments/invoices` | `Invoice[]` | `view_reports` |
+| GET | `/inventory` | `InventoryItem[]` | `manage_branches` |
+| GET | `/reports` | `ReportData` | `view_reports` |
+| GET | `/whatsapp/templates` | `WhatsAppTemplate[]` | `manage_settings` |
+| GET | `/whatsapp/stats` | `WhatsAppStats` | `view_reports` |
+| GET | `/loyalty/members` | `LoyaltyMember[]` | `manage_customers` |
+| GET | `/loyalty/rules` | `LoyaltyRules` | `manage_settings` |
+| GET | `/coupons` | `Coupon[]` | `manage_catalog` |
+
+> Payments, Inventory, Loyalty, Coupons and WhatsApp are new domains (not yet in
+> the v1.0.0 plugin). They can be added as new bounded contexts following the
+> same DDD structure as the existing modules, or backed by a lightweight store
+> initially. The frontend already renders them from the contract above.
 
 Writes (create/update booking, register customer/vehicle, etc.) will be added
 as `POST`/`PUT`/`DELETE` on the same resources in the next iteration; the

@@ -1,13 +1,23 @@
 import type {
   Booking,
+  Coupon,
   Customer,
   DashboardSummary,
+  Employee,
+  InventoryItem,
+  Invoice,
+  LoyaltyMember,
+  LoyaltyRules,
+  PaymentSummary,
+  ReportData,
   RevenuePoint,
   RevenueRange,
   ScheduleItem,
   Service,
   ServiceHistoryEntry,
   Vehicle,
+  WhatsAppStats,
+  WhatsAppTemplate,
 } from "../types";
 import * as mock from "./mock";
 
@@ -27,6 +37,16 @@ export interface ApiClient {
   getCustomerHistory(customerId: number): Promise<ServiceHistoryEntry[]>;
   getVehicles(): Promise<Vehicle[]>;
   getServices(): Promise<Service[]>;
+  getEmployees(): Promise<Employee[]>;
+  getPaymentSummary(): Promise<PaymentSummary>;
+  getInvoices(): Promise<Invoice[]>;
+  getInventory(): Promise<InventoryItem[]>;
+  getReport(): Promise<ReportData>;
+  getWhatsAppTemplates(): Promise<WhatsAppTemplate[]>;
+  getWhatsAppStats(): Promise<WhatsAppStats>;
+  getLoyaltyMembers(): Promise<LoyaltyMember[]>;
+  getLoyaltyRules(): Promise<LoyaltyRules>;
+  getCoupons(): Promise<Coupon[]>;
 }
 
 const delay = <T,>(value: T, ms = 180): Promise<T> =>
@@ -42,6 +62,16 @@ export const mockClient: ApiClient = {
   getCustomerHistory: (id) => delay(mock.customerHistory[id] ?? []),
   getVehicles: () => delay(mock.vehicles),
   getServices: () => delay(mock.services),
+  getEmployees: () => delay(mock.employees),
+  getPaymentSummary: () => delay(mock.paymentSummary),
+  getInvoices: () => delay(mock.invoices),
+  getInventory: () => delay(mock.inventory),
+  getReport: () => delay(mock.reportData),
+  getWhatsAppTemplates: () => delay(mock.whatsappTemplates),
+  getWhatsAppStats: () => delay(mock.whatsappStats),
+  getLoyaltyMembers: () => delay(mock.loyaltyMembers),
+  getLoyaltyRules: () => delay(mock.loyaltyRules),
+  getCoupons: () => delay(mock.coupons),
 };
 
 /**
@@ -67,6 +97,16 @@ function restClient(base: string): ApiClient {
     getCustomerHistory: (id) => get(`/customers/${id}/history`),
     getVehicles: () => get("/vehicles"),
     getServices: () => get("/services"),
+    getEmployees: () => get("/employees"),
+    getPaymentSummary: () => get("/payments/summary"),
+    getInvoices: () => get("/payments/invoices"),
+    getInventory: () => get("/inventory"),
+    getReport: () => get("/reports"),
+    getWhatsAppTemplates: () => get("/whatsapp/templates"),
+    getWhatsAppStats: () => get("/whatsapp/stats"),
+    getLoyaltyMembers: () => get("/loyalty/members"),
+    getLoyaltyRules: () => get("/loyalty/rules"),
+    getCoupons: () => get("/coupons"),
   };
 }
 
