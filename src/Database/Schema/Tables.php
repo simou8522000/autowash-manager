@@ -29,6 +29,7 @@ final class Tables
     public const WASH_BAYS     = 'wash_bays';
     public const BOOKINGS      = 'bookings';
     public const BOOKING_ITEMS = 'booking_items';
+    public const PAYMENTS      = 'payments';
     public const LOGS          = 'logs';
     public const EVENT_LOG     = 'event_log';
 
@@ -99,6 +100,11 @@ final class Tables
         return self::name(self::BOOKING_ITEMS);
     }
 
+    public static function payments(): string
+    {
+        return self::name(self::PAYMENTS);
+    }
+
     /**
      * Every table the plugin owns, child-first.
      *
@@ -124,6 +130,7 @@ final class Tables
     public static function all(): array
     {
         return [
+            self::name(self::PAYMENTS),
             self::name(self::BOOKING_ITEMS),
             self::name(self::BOOKINGS),
             self::name(self::VEHICLES),

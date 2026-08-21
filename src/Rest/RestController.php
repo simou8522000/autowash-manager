@@ -12,6 +12,8 @@ use AutoWashManager\Application\Booking\Command\StartBooking;
 use AutoWashManager\Application\Customer\Command\CreateCustomer;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
+use AutoWashManager\Application\Payment\Command\RecordPayment;
+use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
 use AutoWashManager\Application\ServiceCatalog\ServiceCatalogService;
 use AutoWashManager\Application\Vehicle\Command\RegisterVehicle;
@@ -23,13 +25,18 @@ use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\Name\PersonName;
+use AutoWashManager\Domain\Payment\PaymentMethod;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
+use AutoWashManager\Domain\Shared\Money;
 use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
 use AutoWashManager\Domain\Vehicle\PlateNumber;
 use AutoWashManager\Domain\Vehicle\VehicleId;
 use AutoWashManager\Domain\Vehicle\VehicleType;
+use DateTimeImmutable;
+use DateTimeZone;
 use Throwable;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -58,6 +65,7 @@ final class RestController implements SubscriberInterface
         private readonly CustomerService $customers,
         private readonly VehicleService $vehicles,
         private readonly ServiceCatalogService $services,
+        private readonly PaymentService $payments,
     ) {
     }
 
@@ -76,11 +84,14 @@ final class RestController implements SubscriberInterface
         $this->route('/customers/(?P<id>\d+)/history', 'customerHistory', Capabilities::MANAGE_CUSTOMERS);
         $this->route('/vehicles', 'listVehicles', Capabilities::MANAGE_VEHICLES);
         $this->route('/services', 'listServices', Capabilities::MANAGE_CATALOG);
+        $this->route('/payments/summary', 'paymentsSummary', Capabilities::VIEW_REPORTS);
+        $this->route('/payments/invoices', 'paymentsInvoices', Capabilities::VIEW_REPORTS);
 
         // Writes.
         $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
         $this->route('/vehicles', 'registerVehicle', Capabilities::MANAGE_VEHICLES, 'POST');
         $this->route('/bookings/(?P<id>\d+)/transition', 'transitionBooking', Capabilities::MANAGE_BOOKINGS, 'POST');
+        $this->route('/payments', 'recordPayment', Capabilities::MANAGE_BOOKINGS, 'POST');
     }
 
     // -----------------------------------------------------------------------
@@ -229,9 +240,68 @@ final class RestController implements SubscriberInterface
         return $this->ok($out);
     }
 
+    public function paymentsSummary(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $summary = $this->payments->summary($branch, $this->todayRange($branch));
+
+        return $this->ok($this->serializer->paymentsSummary($summary));
+    }
+
+    public function paymentsInvoices(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $result = $this->payments->invoices($branch, Pagination::firstPage(self::PAGE_SIZE));
+
+        $out = [];
+        foreach ($result->items as $payment) {
+            $out[] = $this->serializer->invoice($payment);
+        }
+
+        return $this->ok($out);
+    }
+
     // -----------------------------------------------------------------------
     // Write endpoints
     // -----------------------------------------------------------------------
+
+    public function recordPayment(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $amount = $request->get_param('amount');
+        if (null === $amount || '' === (string) $amount) {
+            return $this->badRequest(__('Amount is required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->payments->record(new RecordPayment(
+                branchId: $branch->requireId(),
+                amount: Money::fromDecimalString((string) $amount, $branch->currency()),
+                method: PaymentMethod::tryFrom((string) $request->get_param('method')) ?? PaymentMethod::Cash,
+                bookingId: BookingId::fromNullable($this->intOrNull($request, 'bookingId')),
+                reference: $this->stringOrNull($request, 'reference'),
+                notes: $this->stringOrNull($request, 'notes'),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
 
     public function createCustomer(WP_REST_Request $request): WP_REST_Response
     {
@@ -352,6 +422,20 @@ final class RestController implements SubscriberInterface
         $requested = (int) ($request->get_param('branch') ?? 0);
 
         return $this->branchContext->resolve($requested);
+    }
+
+    /**
+     * The branch-local day containing now, as a UTC range — midnight to the next
+     * midnight in the branch's timezone, converted to UTC to match stored values.
+     */
+    private function todayRange(Branch $branch): DateRange
+    {
+        $tz    = $branch->timezone()->toDateTimeZone();
+        $utc   = new DateTimeZone('UTC');
+        $start = (new DateTimeImmutable('now', $tz))->setTime(0, 0);
+        $end   = $start->modify('+1 day');
+
+        return DateRange::between($start->setTimezone($utc), $end->setTimezone($utc));
     }
 
     /**

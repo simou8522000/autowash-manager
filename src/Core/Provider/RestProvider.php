@@ -8,6 +8,7 @@ use AutoWashManager\Application\Booking\BookingService;
 use AutoWashManager\Application\Branch\BranchService;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
+use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
 use AutoWashManager\Application\ServiceCatalog\ServiceCatalogService;
 use AutoWashManager\Application\Vehicle\VehicleService;
@@ -49,7 +50,8 @@ final class RestProvider extends AbstractServiceProvider
                 $c->get(BookingService::class),
                 $c->get(CustomerService::class),
                 $c->get(VehicleService::class),
-                $c->get(ServiceCatalogService::class)
+                $c->get(ServiceCatalogService::class),
+                $c->get(PaymentService::class)
             )
         );
     }

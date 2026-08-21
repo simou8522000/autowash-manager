@@ -6,7 +6,10 @@ namespace AutoWashManager\Rest;
 
 use AutoWashManager\Domain\Booking\Booking;
 use AutoWashManager\Domain\Branch\Branch;
+use AutoWashManager\Application\Payment\PaymentsSummary;
 use AutoWashManager\Domain\Customer\Customer;
+use AutoWashManager\Domain\Payment\Payment;
+use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
 use AutoWashManager\Domain\ServiceCatalog\Service;
 use AutoWashManager\Domain\Shared\Money;
@@ -119,9 +122,66 @@ final class Serializer
         ];
     }
 
+    /**
+     * @return array{total:float,methods:list<array{method:string,icon:string,amount:float}>}
+     */
+    public function paymentsSummary(PaymentsSummary $summary): array
+    {
+        $methods = [];
+        foreach ($summary->byMethod as $method => $amount) {
+            $case      = PaymentMethod::tryFrom($method) ?? PaymentMethod::Cash;
+            $methods[] = [
+                'method' => $this->methodLabel($case),
+                'icon'   => $this->methodIcon($case),
+                'amount' => $this->money($amount),
+            ];
+        }
+
+        return [
+            'total'   => $this->money($summary->total),
+            'methods' => $methods,
+        ];
+    }
+
+    /**
+     * @return array{id:string,customer:string,amount:float,method:string}
+     */
+    public function invoice(Payment $payment): array
+    {
+        $bookingId = $payment->bookingId();
+
+        return [
+            'id'       => '#' . $payment->requireId()->toInt(),
+            'customer' => $payment->reference()
+                ?? (null !== $bookingId ? 'Booking #' . $bookingId->toInt() : '—'),
+            'amount'   => $this->money($payment->amount()),
+            'method'   => sprintf('%s %s', $this->methodIcon($payment->method()), $this->methodLabel($payment->method())),
+        ];
+    }
+
     public function money(Money $money): float
     {
         return (float) $money->toDecimalString();
+    }
+
+    private function methodLabel(PaymentMethod $method): string
+    {
+        return match ($method) {
+            PaymentMethod::Cash         => 'Cash',
+            PaymentMethod::Card         => 'Card',
+            PaymentMethod::BankTransfer => 'Bank Transfer',
+            PaymentMethod::Online       => 'Online',
+        };
+    }
+
+    private function methodIcon(PaymentMethod $method): string
+    {
+        return match ($method) {
+            PaymentMethod::Cash         => '💵',
+            PaymentMethod::Card         => '💳',
+            PaymentMethod::BankTransfer => '🏦',
+            PaymentMethod::Online       => '🌐',
+        };
     }
 
     /**
