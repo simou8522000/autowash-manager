@@ -2,11 +2,17 @@ import { useState } from "react";
 import { api } from "../api/client";
 import { useAsync } from "../api/useAsync";
 import { Avatar, Loading, StatusBadge } from "../components/ui";
-import { money } from "../types";
+import { money, type BookingAction } from "../types";
 
 export default function Bookings() {
   const [view, setView] = useState<"list" | "calendar">("list");
-  const bookings = useAsync(() => api.getBookings());
+  const [refresh, setRefresh] = useState(0);
+  const bookings = useAsync(() => api.getBookings(), [refresh]);
+
+  async function act(id: number, action: BookingAction) {
+    await api.transitionBooking(id, action);
+    setRefresh((n) => n + 1);
+  }
 
   return (
     <>
@@ -32,7 +38,7 @@ export default function Bookings() {
             <table>
               <thead>
                 <tr>
-                  <th>Customer</th><th>Vehicle</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th>Amount</th>
+                  <th>Customer</th><th>Vehicle</th><th>Service</th><th>Date</th><th>Time</th><th>Status</th><th>Amount</th><th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -45,6 +51,22 @@ export default function Bookings() {
                     <td>{b.time}</td>
                     <td><StatusBadge status={b.status} /></td>
                     <td><b>{money(b.amount)}</b></td>
+                    <td>
+                      <select
+                        className="rowmenu"
+                        value=""
+                        onChange={(e) => {
+                          const a = e.target.value as BookingAction;
+                          if (a) act(b.id, a);
+                        }}
+                      >
+                        <option value="">Change…</option>
+                        <option value="start">▶ Start</option>
+                        <option value="complete">✅ Complete</option>
+                        <option value="cancel">❌ Cancel</option>
+                        <option value="no_show">🚫 No-show</option>
+                      </select>
+                    </td>
                   </tr>
                 ))}
               </tbody>

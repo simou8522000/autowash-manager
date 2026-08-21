@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { useAsync } from "../api/useAsync";
-import { Avatar, Loading } from "../components/ui";
+import { Avatar, Loading, Modal } from "../components/ui";
 import { money, type Customer } from "../types";
 
 export default function Customers() {
-  const customers = useAsync(() => api.getCustomers());
+  const [refresh, setRefresh] = useState(0);
+  const customers = useAsync(() => api.getCustomers(), [refresh]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [adding, setAdding] = useState(false);
 
   if (!customers) return <Loading />;
   const selected = customers.find((c) => c.id === selectedId) ?? customers[0];
@@ -16,8 +18,17 @@ export default function Customers() {
       <div className="card panel">
         <div className="phead">
           <div><h4>Customers</h4><p>{customers.length} shown</p></div>
-          <button className="btn primary">+ Add Customer</button>
+          <button className="btn primary" onClick={() => setAdding(true)}>+ Add Customer</button>
         </div>
+        {adding && (
+          <AddCustomerModal
+            onClose={() => setAdding(false)}
+            onSaved={() => {
+              setAdding(false);
+              setRefresh((n) => n + 1);
+            }}
+          />
+        )}
         <div className="twrap">
           <table>
             <thead>
@@ -40,6 +51,43 @@ export default function Customers() {
 
       <CustomerDetail customer={selected} />
     </div>
+  );
+}
+
+function AddCustomerModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit() {
+    if (!name.trim() || !phone.trim()) {
+      setError("Name and phone are required.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await api.createCustomer({ name: name.trim(), phone: phone.trim(), notes: notes.trim() || undefined });
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title="Add Customer" onClose={onClose}>
+      <div className="field"><label>Name</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ahmed Ben Ali" /></div>
+      <div className="field"><label>Phone</label><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+90 5xx xxx xx" /></div>
+      <div className="field"><label>Notes (optional)</label><input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Prefers morning appointments" /></div>
+      {error && <div className="note" style={{ background: "var(--red-bg)", borderColor: "color-mix(in srgb, var(--red) 30%, transparent)" }}>⚠️ {error}</div>}
+      <div className="actions">
+        <button className="btn ghost" onClick={onClose} disabled={saving}>Cancel</button>
+        <button className="btn primary" onClick={submit} disabled={saving}>{saving ? "Saving…" : "Save Customer"}</button>
+      </div>
+    </Modal>
   );
 }
 

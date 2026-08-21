@@ -5,18 +5,32 @@ declare(strict_types=1);
 namespace AutoWashManager\Rest;
 
 use AutoWashManager\Application\Booking\BookingService;
+use AutoWashManager\Application\Booking\Command\CancelBooking;
+use AutoWashManager\Application\Booking\Command\CompleteBooking;
+use AutoWashManager\Application\Booking\Command\MarkBookingNoShow;
+use AutoWashManager\Application\Booking\Command\StartBooking;
+use AutoWashManager\Application\Customer\Command\CreateCustomer;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
 use AutoWashManager\Application\Reports\ReportService;
 use AutoWashManager\Application\ServiceCatalog\ServiceCatalogService;
+use AutoWashManager\Application\Vehicle\Command\RegisterVehicle;
 use AutoWashManager\Application\Vehicle\VehicleService;
 use AutoWashManager\Core\Hook\SubscriberInterface;
 use AutoWashManager\Core\Security\Capabilities;
 use AutoWashManager\Domain\Booking\Booking;
+use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Domain\Customer\CustomerId;
+use AutoWashManager\Domain\Customer\Name\PersonName;
+use AutoWashManager\Domain\Shared\EmailAddress;
+use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 use AutoWashManager\Domain\Shared\Pagination;
+use AutoWashManager\Domain\Shared\PhoneNumber;
+use AutoWashManager\Domain\Vehicle\PlateNumber;
 use AutoWashManager\Domain\Vehicle\VehicleId;
+use AutoWashManager\Domain\Vehicle\VehicleType;
+use Throwable;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -62,6 +76,11 @@ final class RestController implements SubscriberInterface
         $this->route('/customers/(?P<id>\d+)/history', 'customerHistory', Capabilities::MANAGE_CUSTOMERS);
         $this->route('/vehicles', 'listVehicles', Capabilities::MANAGE_VEHICLES);
         $this->route('/services', 'listServices', Capabilities::MANAGE_CATALOG);
+
+        // Writes.
+        $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
+        $this->route('/vehicles', 'registerVehicle', Capabilities::MANAGE_VEHICLES, 'POST');
+        $this->route('/bookings/(?P<id>\d+)/transition', 'transitionBooking', Capabilities::MANAGE_BOOKINGS, 'POST');
     }
 
     // -----------------------------------------------------------------------
@@ -199,8 +218,122 @@ final class RestController implements SubscriberInterface
     }
 
     // -----------------------------------------------------------------------
+    // Write endpoints
+    // -----------------------------------------------------------------------
+
+    public function createCustomer(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $name  = trim((string) $request->get_param('name'));
+        $phone = trim((string) $request->get_param('phone'));
+
+        if ('' === $name || '' === $phone) {
+            return $this->badRequest(__('Name and phone are required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->customers->create(new CreateCustomer(
+                branchId: $branch->requireId(),
+                name: PersonName::of($name),
+                phone: PhoneNumber::fromInput($phone),
+                email: EmailAddress::fromNullable($this->stringOrNull($request, 'email')),
+                notes: $this->stringOrNull($request, 'notes'),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    public function registerVehicle(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $customerId = (int) $request->get_param('customerId');
+        $plate      = trim((string) $request->get_param('plate'));
+
+        if ($customerId <= 0 || '' === $plate) {
+            return $this->badRequest(__('Customer and plate are required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->vehicles->register(new RegisterVehicle(
+                customerId: CustomerId::fromInt($customerId),
+                plate: PlateNumber::fromString($plate),
+                type: VehicleType::tryFrom((string) $request->get_param('type')) ?? VehicleType::Car,
+                vin: $this->stringOrNull($request, 'vin'),
+                make: $this->stringOrNull($request, 'brand'),
+                model: $this->stringOrNull($request, 'model'),
+                modelYear: $this->intOrNull($request, 'year'),
+                color: $this->stringOrNull($request, 'color'),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    /**
+     * Drive a booking through its state machine: start | complete | cancel | no_show.
+     */
+    public function transitionBooking(WP_REST_Request $request): WP_REST_Response
+    {
+        $bookingId = BookingId::fromInt((int) $request['id']);
+        $action    = (string) $request->get_param('action');
+
+        try {
+            match ($action) {
+                'start'    => $this->bookings->start(new StartBooking($bookingId)),
+                'complete' => $this->bookings->complete(new CompleteBooking($bookingId)),
+                'cancel'   => $this->bookings->cancel(new CancelBooking($bookingId)),
+                'no_show'  => $this->bookings->markNoShow(new MarkBookingNoShow($bookingId)),
+                default    => throw new InvalidValueException(
+                    sprintf('Unknown booking action "%s".', $action)
+                ),
+            };
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return $this->ok(['ok' => true]);
+    }
+
+    // -----------------------------------------------------------------------
     // Helpers
     // -----------------------------------------------------------------------
+
+    private function stringOrNull(WP_REST_Request $request, string $key): ?string
+    {
+        $value = $request->get_param($key);
+        if (null === $value) {
+            return null;
+        }
+        $value = trim((string) $value);
+
+        return '' === $value ? null : $value;
+    }
+
+    private function intOrNull(WP_REST_Request $request, string $key): ?int
+    {
+        $value = $request->get_param($key);
+
+        return null === $value || '' === $value ? null : (int) $value;
+    }
 
     private function requireBranch(WP_REST_Request $request): ?Branch
     {
@@ -298,13 +431,23 @@ final class RestController implements SubscriberInterface
         );
     }
 
-    private function route(string $path, string $method, string $capability): void
+    private function badRequest(string $message): WP_REST_Response
+    {
+        return new WP_REST_Response(['code' => 'invalid_input', 'message' => $message], 400);
+    }
+
+    private function unprocessable(string $message): WP_REST_Response
+    {
+        return new WP_REST_Response(['code' => 'rule_violation', 'message' => $message], 422);
+    }
+
+    private function route(string $path, string $method, string $capability, string $httpMethod = 'GET'): void
     {
         register_rest_route(
             self::NAMESPACE,
             $path,
             [
-                'methods'             => 'GET',
+                'methods'             => $httpMethod,
                 'callback'            => [$this, $method],
                 'permission_callback' => static fn (): bool => current_user_can($capability),
             ]

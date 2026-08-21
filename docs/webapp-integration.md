@@ -21,6 +21,16 @@ The read layer is live in `src/Rest/` (`RestController`, `BranchContext`,
 - ✅ `GET /vehicles`
 - ✅ `GET /services`
 
+Write endpoints (live, reusing the services' command side):
+
+- ✅ `POST /customers` — `{name, phone, email?, notes?}` → `{id}` (201)
+- ✅ `POST /vehicles` — `{customerId, plate, type?, brand?, model?, year?, color?, vin?}` → `{id}` (201)
+- ✅ `POST /bookings/{id}/transition` — `{action: start|complete|cancel|no_show}` → `{ok:true}`
+
+Validation failures return `400` (`invalid_input`); domain rule violations
+return `422` (`rule_violation`). Full booking creation (`POST /bookings`, which
+needs line assembly from the catalogue) is the next write to add.
+
 Not yet implemented server-side (dashboard schedule/revenue, employees,
 payments, inventory, reports, whatsapp, loyalty, coupons). The frontend REST
 client **falls back to mock data per-endpoint** (`withFallback` in

@@ -154,6 +154,25 @@ export interface Coupon {
   revenue: number;
 }
 
+export interface NewCustomerInput {
+  name: string;
+  phone: string;
+  email?: string;
+  notes?: string;
+}
+
+export interface NewVehicleInput {
+  customerId: number;
+  plate: string;
+  type?: string;
+  brand?: string;
+  model?: string;
+  year?: number;
+  color?: string;
+}
+
+export type BookingAction = "start" | "complete" | "cancel" | "no_show";
+
 export const CURRENCY = "€";
 
 export function money(amount: number): string {

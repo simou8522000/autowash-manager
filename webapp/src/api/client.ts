@@ -1,5 +1,6 @@
 import type {
   Booking,
+  BookingAction,
   Coupon,
   Customer,
   DashboardSummary,
@@ -8,6 +9,8 @@ import type {
   Invoice,
   LoyaltyMember,
   LoyaltyRules,
+  NewCustomerInput,
+  NewVehicleInput,
   PaymentSummary,
   ReportData,
   RevenuePoint,
@@ -47,7 +50,19 @@ export interface ApiClient {
   getLoyaltyMembers(): Promise<LoyaltyMember[]>;
   getLoyaltyRules(): Promise<LoyaltyRules>;
   getCoupons(): Promise<Coupon[]>;
+
+  // Writes
+  createCustomer(input: NewCustomerInput): Promise<{ id: number }>;
+  registerVehicle(input: NewVehicleInput): Promise<{ id: number }>;
+  transitionBooking(id: number, action: BookingAction): Promise<void>;
 }
+
+const ACTION_STATUS: Record<BookingAction, Booking["status"]> = {
+  start: "in_progress",
+  complete: "completed",
+  cancel: "cancelled",
+  no_show: "no_show",
+};
 
 const delay = <T,>(value: T, ms = 180): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms));
@@ -72,6 +87,40 @@ export const mockClient: ApiClient = {
   getLoyaltyMembers: () => delay(mock.loyaltyMembers),
   getLoyaltyRules: () => delay(mock.loyaltyRules),
   getCoupons: () => delay(mock.coupons),
+
+  createCustomer: (input) => {
+    const id = Math.max(0, ...mock.customers.map((c) => c.id)) + 1;
+    mock.customers.unshift({
+      id,
+      name: input.name,
+      phone: input.phone,
+      visits: 0,
+      spent: 0,
+      lastVisit: "—",
+      notes: input.notes,
+    });
+    return delay({ id });
+  },
+  registerVehicle: (input) => {
+    const id = Math.max(0, ...mock.vehicles.map((v) => v.id)) + 1;
+    const label = [input.brand, input.model].filter(Boolean).join(" ") || input.plate;
+    mock.vehicles.unshift({
+      id,
+      label,
+      brand: input.brand ?? "",
+      model: input.model ?? "",
+      year: input.year ?? 0,
+      color: input.color ?? "",
+      plate: input.plate,
+      ownerId: input.customerId,
+    });
+    return delay({ id });
+  },
+  transitionBooking: (id, action) => {
+    const booking = mock.bookings.find((b) => b.id === id);
+    if (booking) booking.status = ACTION_STATUS[action];
+    return delay(undefined);
+  },
 };
 
 /**
@@ -80,10 +129,21 @@ export const mockClient: ApiClient = {
  * `/wp-json/autowash/v1/*` and are added on the plugin side.
  */
 function restClient(base: string): ApiClient {
+  const wpNonce = (window as unknown as { wpApiSettings?: { nonce?: string } }).wpApiSettings?.nonce;
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (wpNonce) headers["X-WP-Nonce"] = wpNonce;
+
   const get = async <T,>(path: string): Promise<T> => {
+    const res = await fetch(`${base}${path}`, { headers, credentials: "include" });
+    if (!res.ok) throw new Error(`API ${res.status} on ${path}`);
+    return (await res.json()) as T;
+  };
+  const post = async <T,>(path: string, body: unknown): Promise<T> => {
     const res = await fetch(`${base}${path}`, {
-      headers: { "Content-Type": "application/json" },
+      method: "POST",
+      headers,
       credentials: "include",
+      body: JSON.stringify(body),
     });
     if (!res.ok) throw new Error(`API ${res.status} on ${path}`);
     return (await res.json()) as T;
@@ -107,6 +167,12 @@ function restClient(base: string): ApiClient {
     getLoyaltyMembers: () => get("/loyalty/members"),
     getLoyaltyRules: () => get("/loyalty/rules"),
     getCoupons: () => get("/coupons"),
+
+    createCustomer: (input) => post("/customers", input),
+    registerVehicle: (input) => post("/vehicles", input),
+    transitionBooking: async (id, action) => {
+      await post(`/bookings/${id}/transition`, { action });
+    },
   };
 }
 
