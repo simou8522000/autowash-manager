@@ -147,9 +147,21 @@ final class RestController implements SubscriberInterface
 
         $result = $this->customers->list($branch->requireId(), Pagination::firstPage(self::PAGE_SIZE));
 
+        $ids = [];
+        foreach ($result->items as $customer) {
+            $ids[] = $customer->requireId()->toInt();
+        }
+
+        $stats = $this->reports->customerLifetimeStats($branch, $ids);
+        $tz    = $branch->timezone()->toDateTimeZone();
+
         $out = [];
         foreach ($result->items as $customer) {
-            $out[] = $this->serializer->customer($customer);
+            $out[] = $this->serializer->customer(
+                $customer,
+                $stats[$customer->requireId()->toInt()] ?? null,
+                $tz
+            );
         }
 
         return $this->ok($out);

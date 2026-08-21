@@ -37,9 +37,12 @@ client **falls back to mock data per-endpoint** (`withFallback` in
 `client.ts`), so the whole app keeps working while backend coverage grows —
 live endpoints show real data, the rest show sample data.
 
-**Derived metrics** the domain does not yet project (customer visits/spent/
-last-visit, dashboard rating and returning-rate, new-customers) are emitted as
-`0`/empty for now; they await a reporting projection.
+**Derived metrics:** customer **visits / total spent / last visit** are now
+projected in SQL by the reporting layer
+(`ReportingRepositoryInterface::customerLifetimeStats` →
+`CustomerLifetimeStats`) and returned live on `GET /customers`. Still pending a
+projection: dashboard **rating** (needs a reviews domain) and
+**returning-rate / new-customers**, emitted as `0` for now.
 
 ## Endpoints
 

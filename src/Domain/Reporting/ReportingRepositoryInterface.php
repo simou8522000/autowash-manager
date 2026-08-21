@@ -88,4 +88,15 @@ interface ReportingRepositoryInterface
      * @return list<CustomerRevenue>
      */
     public function topCustomers(BranchId $branchId, DateRange $range, Currency $currency, int $limit): array;
+
+    /**
+     * Lifetime figures (visits, total spent, last visit) for the given customers
+     * of a branch, derived from their completed bookings. Customers with no
+     * completed booking are simply absent from the result.
+     *
+     * @param list<int> $customerIds
+     *
+     * @return array<int, CustomerLifetimeStats> Keyed by customer id.
+     */
+    public function customerLifetimeStats(BranchId $branchId, array $customerIds, Currency $currency): array;
 }

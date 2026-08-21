@@ -7,6 +7,7 @@ namespace AutoWashManager\Rest;
 use AutoWashManager\Domain\Booking\Booking;
 use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Domain\Customer\Customer;
+use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
 use AutoWashManager\Domain\ServiceCatalog\Service;
 use AutoWashManager\Domain\Shared\Money;
 use AutoWashManager\Domain\Vehicle\Vehicle;
@@ -74,21 +75,27 @@ final class Serializer
     }
 
     /**
-     * Visits / spent / last-visit are derived metrics not yet projected in the
-     * domain; they are reported as zero until a reporting projection supplies
-     * them (see docs/webapp-integration.md).
+     * Visits / spent / last-visit come from the reporting projection
+     * (CustomerLifetimeStats); when a customer has no completed booking yet the
+     * stats are absent and those fields read as zero / empty.
      *
      * @return array{id:int,name:string,phone:string,visits:int,spent:float,lastVisit:string,notes:string|null}
      */
-    public function customer(Customer $customer): array
+    public function customer(Customer $customer, ?CustomerLifetimeStats $stats = null, ?DateTimeZone $tz = null): array
     {
+        $lastVisit = '';
+        if (null !== $stats && null !== $stats->lastVisitAt) {
+            $instant   = null !== $tz ? $stats->lastVisitAt->setTimezone($tz) : $stats->lastVisitAt;
+            $lastVisit = $instant->format('d M Y');
+        }
+
         return [
             'id'        => $customer->requireId()->toInt(),
             'name'      => $customer->name()->displayName(),
             'phone'     => (string) $customer->phone(),
-            'visits'    => 0,
-            'spent'     => 0.0,
-            'lastVisit' => '',
+            'visits'    => $stats?->visits ?? 0,
+            'spent'     => null !== $stats ? $this->money($stats->spent) : 0.0,
+            'lastVisit' => $lastVisit,
             'notes'     => $customer->notes(),
         ];
     }

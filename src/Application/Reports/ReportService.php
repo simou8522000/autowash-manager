@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AutoWashManager\Application\Reports;
 
 use AutoWashManager\Domain\Branch\Branch;
+use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
 use AutoWashManager\Domain\Reporting\CustomerRevenue;
 use AutoWashManager\Domain\Reporting\PeriodRevenue;
 use AutoWashManager\Domain\Reporting\ReportingRepositoryInterface;
@@ -137,6 +138,24 @@ final class ReportService
     public function topCustomers(Branch $branch, DateRange $range, int $limit = self::DEFAULT_TOP_LIMIT): array
     {
         return $this->reports->topCustomers($branch->requireId(), $range, $branch->currency(), $limit);
+    }
+
+    /**
+     * Lifetime figures (visits, total spent, last visit) for the given customers,
+     * derived from their completed bookings. Customers with no completed booking
+     * are absent from the result.
+     *
+     * @param list<int> $customerIds
+     *
+     * @return array<int, CustomerLifetimeStats> Keyed by customer id.
+     */
+    public function customerLifetimeStats(Branch $branch, array $customerIds): array
+    {
+        return $this->reports->customerLifetimeStats(
+            $branch->requireId(),
+            $customerIds,
+            $branch->currency()
+        );
     }
 
     // -----------------------------------------------------------------------
