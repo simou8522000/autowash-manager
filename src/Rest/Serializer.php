@@ -9,6 +9,7 @@ use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Application\Payment\PaymentsSummary;
 use AutoWashManager\Domain\Customer\Customer;
 use AutoWashManager\Domain\Inventory\InventoryItem;
+use AutoWashManager\Domain\Loyalty\LoyaltyAccount;
 use AutoWashManager\Domain\Payment\Payment;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
@@ -171,6 +172,19 @@ final class Serializer
             'unit'    => $item->unit(),
             'stock'   => $item->stock(),
             'minimum' => $item->minimum(),
+        ];
+    }
+
+    /**
+     * @return array{id:int,name:string,visits:int,points:int}
+     */
+    public function loyaltyMember(LoyaltyAccount $account, string $name, int $visits): array
+    {
+        return [
+            'id'     => $account->requireId()->toInt(),
+            'name'   => $name,
+            'visits' => $visits,
+            'points' => $account->points(),
         ];
     }
 

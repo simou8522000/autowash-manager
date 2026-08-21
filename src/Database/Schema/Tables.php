@@ -31,6 +31,7 @@ final class Tables
     public const BOOKING_ITEMS = 'booking_items';
     public const PAYMENTS      = 'payments';
     public const INVENTORY     = 'inventory';
+    public const LOYALTY       = 'loyalty_accounts';
     public const LOGS          = 'logs';
     public const EVENT_LOG     = 'event_log';
 
@@ -111,6 +112,11 @@ final class Tables
         return self::name(self::INVENTORY);
     }
 
+    public static function loyaltyAccounts(): string
+    {
+        return self::name(self::LOYALTY);
+    }
+
     /**
      * Every table the plugin owns, child-first.
      *
@@ -137,6 +143,7 @@ final class Tables
     {
         return [
             self::name(self::PAYMENTS),
+            self::name(self::LOYALTY),
             self::name(self::INVENTORY),
             self::name(self::BOOKING_ITEMS),
             self::name(self::BOOKINGS),

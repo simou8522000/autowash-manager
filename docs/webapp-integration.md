@@ -29,6 +29,9 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /payments` — `{amount, method, bookingId?, reference?, notes?}` → `{id}` (201)
 - ✅ `POST /inventory` — `{name, unit, stock?, minimum?}` → `{id}` (201)
 - ✅ `POST /inventory/{id}/adjust` — `{delta}` (signed) → `{ok:true}`
+- ✅ `POST /loyalty/accounts` — `{customerId}` → `{id}` (201)
+- ✅ `POST /loyalty/accounts/{id}/earn` — `{points}` → `{ok:true}`
+- ✅ `POST /loyalty/accounts/{id}/redeem` — `{points}` → `{ok:true}`
 
 Validation failures return `400` (`invalid_input`); domain rule violations
 return `422` (`rule_violation`). Full booking creation (`POST /bookings`, which
@@ -45,8 +48,15 @@ events + mapper + `awm_inventory` migration 1.10.0 + `InventoryService`):
 `adjustStock`, and "low stock" (stock ≤ minimum) is derived, never stored.
 Quantities are whole integer counts in each item's unit — not money.
 
+**Loyalty** is a real DDD domain (`src/Domain/Loyalty`, LoyaltyAccount aggregate
++ open/earn/redeem events + mapper + `awm_loyalty_accounts` migration 1.11.0 +
+`LoyaltyService`): `GET /loyalty/members` is served from it. Points are whole
+integer balances that move only through earn/redeem (no overdraft); one account
+per customer is enforced in the application layer. `GET /loyalty/rules` stays a
+static/config value for now.
+
 Not yet implemented server-side (dashboard schedule/revenue, employees,
-reports, whatsapp, loyalty, coupons). The frontend REST
+reports, whatsapp, coupons). The frontend REST
 client **falls back to mock data per-endpoint** (`withFallback` in
 `client.ts`), so the whole app keeps working while backend coverage grows —
 live endpoints show real data, the rest show sample data.

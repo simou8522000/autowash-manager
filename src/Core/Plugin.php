@@ -15,6 +15,7 @@ use AutoWashManager\Core\Provider\VehicleProvider;
 use AutoWashManager\Core\Provider\DatabaseProvider;
 use AutoWashManager\Core\Provider\InventoryProvider;
 use AutoWashManager\Core\Provider\LoggingProvider;
+use AutoWashManager\Core\Provider\LoyaltyProvider;
 use AutoWashManager\Core\Provider\PaymentProvider;
 use AutoWashManager\Core\Provider\ReportingProvider;
 use AutoWashManager\Core\Provider\RestProvider;
@@ -62,6 +63,7 @@ final class Plugin
         WashBayProvider::class,
         PaymentProvider::class,
         InventoryProvider::class,
+        LoyaltyProvider::class,
         ReportingProvider::class,
         DashboardProvider::class,
         RestProvider::class,

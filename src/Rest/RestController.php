@@ -15,6 +15,10 @@ use AutoWashManager\Application\Dashboard\DashboardService;
 use AutoWashManager\Application\Inventory\Command\AdjustInventoryStock;
 use AutoWashManager\Application\Inventory\Command\CreateInventoryItem;
 use AutoWashManager\Application\Inventory\InventoryService;
+use AutoWashManager\Application\Loyalty\Command\EarnPoints;
+use AutoWashManager\Application\Loyalty\Command\OpenLoyaltyAccount;
+use AutoWashManager\Application\Loyalty\Command\RedeemPoints;
+use AutoWashManager\Application\Loyalty\LoyaltyService;
 use AutoWashManager\Application\Payment\Command\RecordPayment;
 use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
@@ -29,6 +33,7 @@ use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Inventory\InventoryItemId;
+use AutoWashManager\Domain\Loyalty\LoyaltyAccountId;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
@@ -71,6 +76,7 @@ final class RestController implements SubscriberInterface
         private readonly ServiceCatalogService $services,
         private readonly PaymentService $payments,
         private readonly InventoryService $inventory,
+        private readonly LoyaltyService $loyalty,
     ) {
     }
 
@@ -92,6 +98,7 @@ final class RestController implements SubscriberInterface
         $this->route('/payments/summary', 'paymentsSummary', Capabilities::VIEW_REPORTS);
         $this->route('/payments/invoices', 'paymentsInvoices', Capabilities::VIEW_REPORTS);
         $this->route('/inventory', 'listInventory', Capabilities::MANAGE_BRANCHES);
+        $this->route('/loyalty/members', 'listLoyaltyMembers', Capabilities::MANAGE_CUSTOMERS);
 
         // Writes.
         $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
@@ -100,6 +107,9 @@ final class RestController implements SubscriberInterface
         $this->route('/payments', 'recordPayment', Capabilities::MANAGE_BOOKINGS, 'POST');
         $this->route('/inventory', 'createInventoryItem', Capabilities::MANAGE_BRANCHES, 'POST');
         $this->route('/inventory/(?P<id>\d+)/adjust', 'adjustInventoryStock', Capabilities::MANAGE_BRANCHES, 'POST');
+        $this->route('/loyalty/accounts', 'openLoyaltyAccount', Capabilities::MANAGE_CUSTOMERS, 'POST');
+        $this->route('/loyalty/accounts/(?P<id>\d+)/earn', 'earnLoyaltyPoints', Capabilities::MANAGE_CUSTOMERS, 'POST');
+        $this->route('/loyalty/accounts/(?P<id>\d+)/redeem', 'redeemLoyaltyPoints', Capabilities::MANAGE_CUSTOMERS, 'POST');
     }
 
     // -----------------------------------------------------------------------
@@ -294,9 +304,97 @@ final class RestController implements SubscriberInterface
         return $this->ok($out);
     }
 
+    public function listLoyaltyMembers(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $result = $this->loyalty->members($branch->requireId(), Pagination::firstPage(self::PAGE_SIZE));
+
+        $ids = [];
+        foreach ($result->items as $account) {
+            $ids[] = $account->customerId()->toInt();
+        }
+        $stats = $this->reports->customerLifetimeStats($branch, $ids);
+
+        $out = [];
+        foreach ($result->items as $account) {
+            $customerId = $account->customerId()->toInt();
+            $out[]      = $this->serializer->loyaltyMember(
+                $account,
+                $this->customerName($customerId),
+                $stats[$customerId]->visits ?? 0
+            );
+        }
+
+        return $this->ok($out);
+    }
+
     // -----------------------------------------------------------------------
     // Write endpoints
     // -----------------------------------------------------------------------
+
+    public function openLoyaltyAccount(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $customerId = (int) $request->get_param('customerId');
+        if ($customerId <= 0) {
+            return $this->badRequest(__('A customer is required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->loyalty->open(new OpenLoyaltyAccount(
+                branchId: $branch->requireId(),
+                customerId: CustomerId::fromInt($customerId),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    public function earnLoyaltyPoints(WP_REST_Request $request): WP_REST_Response
+    {
+        return $this->applyLoyaltyPoints($request, true);
+    }
+
+    public function redeemLoyaltyPoints(WP_REST_Request $request): WP_REST_Response
+    {
+        return $this->applyLoyaltyPoints($request, false);
+    }
+
+    private function applyLoyaltyPoints(WP_REST_Request $request, bool $earn): WP_REST_Response
+    {
+        $points = $this->intOrNull($request, 'points');
+        if (null === $points) {
+            return $this->badRequest(__('A points amount is required.', 'autowash-manager'));
+        }
+
+        $accountId = LoyaltyAccountId::fromInt((int) $request['id']);
+
+        try {
+            if ($earn) {
+                $this->loyalty->earn(new EarnPoints($accountId, $points));
+            } else {
+                $this->loyalty->redeem(new RedeemPoints($accountId, $points));
+            }
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return $this->ok(['ok' => true]);
+    }
 
     public function createInventoryItem(WP_REST_Request $request): WP_REST_Response
     {
@@ -575,6 +673,15 @@ final class RestController implements SubscriberInterface
         $lines = $booking->lines();
 
         return [] === $lines ? $booking->reference()->value : $lines[0]->name();
+    }
+
+    private function customerName(int $id): string
+    {
+        try {
+            return $this->customers->get(CustomerId::fromInt($id))->name()->displayName();
+        } catch (\Throwable) {
+            return $this->fallbackCustomer($id);
+        }
     }
 
     private function fallbackCustomer(int $id): string

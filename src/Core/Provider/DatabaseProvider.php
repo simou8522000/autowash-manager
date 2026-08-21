@@ -23,6 +23,7 @@ use AutoWashManager\Database\Migration\Version\CreateServiceTable;
 use AutoWashManager\Database\Migration\Version\CreateStaffTable;
 use AutoWashManager\Database\Migration\Version\CreateVehicleTable;
 use AutoWashManager\Database\Migration\Version\CreateInventoryTable;
+use AutoWashManager\Database\Migration\Version\CreateLoyaltyTable;
 use AutoWashManager\Database\Migration\Version\CreatePaymentTable;
 use AutoWashManager\Database\Migration\Version\CreateWashBayTable;
 use AutoWashManager\Database\Seed\DefaultBranchSeeder;
@@ -61,6 +62,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                     new AddComparableNameColumns($wpdb),
                     new CreatePaymentTable($wpdb),
                     new CreateInventoryTable($wpdb),
+                    new CreateLoyaltyTable($wpdb),
                 ]);
             }
         );
