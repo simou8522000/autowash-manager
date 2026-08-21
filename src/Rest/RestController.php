@@ -615,6 +615,9 @@ final class RestController implements SubscriberInterface
         return new WP_REST_Response(['code' => 'rule_violation', 'message' => $message], 422);
     }
 
+    /**
+     * @param non-falsy-string $path
+     */
     private function route(string $path, string $method, string $capability, string $httpMethod = 'GET'): void
     {
         register_rest_route(

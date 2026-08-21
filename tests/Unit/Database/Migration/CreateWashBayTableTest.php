@@ -94,7 +94,7 @@ final class CreateWashBayTableTest extends TestCase
         // duplicate means one of the two would never run.
         $registry = $this->registryOfEveryMigration();
 
-        $this->assertCount(9, $registry->all());
+        $this->assertCount(11, $registry->all());
     }
 
     public function testItSortsIntoPlaceAheadOfTheMigrationsItFollows(): void
@@ -108,7 +108,7 @@ final class CreateWashBayTableTest extends TestCase
         );
 
         $this->assertSame('1.7.0', $versions[7]);
-        $this->assertSame('1.8.0', $this->registryOfEveryMigration()->targetVersion());
+        $this->assertSame('1.10.0', $this->registryOfEveryMigration()->targetVersion());
     }
 
     public function testTheFullSequenceIsOrdered(): void
@@ -119,7 +119,7 @@ final class CreateWashBayTableTest extends TestCase
         );
 
         $this->assertSame(
-            ['1.0.0', '1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0'],
+            ['1.0.0', '1.1.0', '1.2.0', '1.3.0', '1.4.0', '1.5.0', '1.6.0', '1.7.0', '1.8.0', '1.9.0', '1.10.0'],
             $versions
         );
     }
