@@ -115,12 +115,28 @@ register_rest_route('autowash/v1', '/dashboard/summary', [
 The callback delegates to the existing application services and returns the
 DTOs as arrays via `rest_ensure_response(...)`.
 
-## Auth
+## Auth & embedding (implemented)
 
-For a same-origin embed (the app served from wp-admin) WordPress cookie auth +
-a nonce (`X-WP-Nonce`) is enough — the frontend already sends
-`credentials: "include"`. For a separately hosted frontend, use Application
-Passwords or JWT and set `VITE_API_BASE` to the absolute WordPress URL.
+The app mounts inside wp-admin under **AutoWash → Web App**
+(`src/Admin/App/AppScreen.php`, capability `MANAGE_BOOKINGS`). Authentication is
+WordPress's own session: the page is only reachable by a logged-in user with
+the capability, and every REST route re-checks its own capability server-side.
+
+`AppScreen` reads Vite's `webapp/dist/.vite/manifest.json`, enqueues the hashed
+entry script (as an ES module) and its CSS from `webapp/dist/`, and localizes an
+`awmApp` global with the REST base and a `wp_rest` nonce. The frontend detects
+`awmApp` at runtime and automatically switches to live REST + `X-WP-Nonce` — so
+one build serves both the standalone demo (mock data) and the embedded plugin
+(real data). No separate login screen is needed for the wp-admin path.
+
+> **Build/deploy note:** `webapp/dist/` is git-ignored, so build the app before
+> shipping (`cd webapp && npm ci && npm run build`) — via a release step or by
+> committing `dist/` in your deploy artifact. Until it is built, the Web App
+> screen shows a "not built yet" notice instead of an empty page.
+
+For a **separately hosted** frontend (not embedded), use Application Passwords
+or JWT and set `VITE_API_MODE=rest` + `VITE_API_BASE` to the absolute WordPress
+URL.
 
 ## Switching the frontend to live data
 

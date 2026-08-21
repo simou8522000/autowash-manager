@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Admin\Menu;
 
+use AutoWashManager\Admin\App\AppScreen;
 use AutoWashManager\Admin\Booking\BookingScreen;
 use AutoWashManager\Admin\Branch\BranchScreen;
 use AutoWashManager\Admin\Customer\CustomerScreen;
@@ -46,6 +47,7 @@ final class AdminMenu implements SubscriberInterface
     public const PARENT_SLUG = DashboardScreen::SLUG;
 
     public function __construct(
+        private readonly AppScreen $app,
         private readonly DashboardScreen $dashboard,
         private readonly BranchScreen $branches,
         private readonly ServiceScreen $services,
@@ -92,6 +94,18 @@ final class AdminMenu implements SubscriberInterface
             Capabilities::MANAGE_BOOKINGS,
             self::PARENT_SLUG,
             [$this->dashboard, 'render']
+        );
+
+        // The React web app (webapp/), mounted inside wp-admin and authenticated
+        // by the same WordPress session. Same capability as the Dashboard: the
+        // operational landing everyone running the day can open.
+        add_submenu_page(
+            self::PARENT_SLUG,
+            __('Web App', 'autowash-manager'),
+            __('Web App', 'autowash-manager'),
+            Capabilities::MANAGE_BOOKINGS,
+            AppScreen::SLUG,
+            [$this->app, 'render']
         );
 
         // MANAGE_BRANCHES: creating and configuring locations is an owner-level

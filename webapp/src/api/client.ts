@@ -129,9 +129,8 @@ export const mockClient: ApiClient = {
  * `/wp-json/autowash/v1/*` and are added on the plugin side.
  */
 function restClient(base: string): ApiClient {
-  const wpNonce = (window as unknown as { wpApiSettings?: { nonce?: string } }).wpApiSettings?.nonce;
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (wpNonce) headers["X-WP-Nonce"] = wpNonce;
+  if (embed?.nonce) headers["X-WP-Nonce"] = embed.nonce;
 
   const get = async <T,>(path: string): Promise<T> => {
     const res = await fetch(`${base}${path}`, { headers, credentials: "include" });
@@ -197,8 +196,18 @@ function withFallback(primary: ApiClient, fallback: ApiClient): ApiClient {
   return proxy;
 }
 
-const mode = import.meta.env.VITE_API_MODE ?? "mock";
-const base = import.meta.env.VITE_API_BASE ?? "/wp-json/autowash/v1";
+/**
+ * When the app is mounted inside wp-admin, the AppScreen localizes an `awmApp`
+ * global carrying the REST base and a nonce. Its presence flips the app to live
+ * data automatically, so a single build serves both the standalone demo (mock)
+ * and the embedded plugin (REST).
+ */
+const embed = (globalThis as { awmApp?: { restBase?: string; nonce?: string } }).awmApp;
+
+const mode = embed?.restBase ? "rest" : import.meta.env.VITE_API_MODE ?? "mock";
+const base = embed?.restBase
+  ? embed.restBase.replace(/\/$/, "")
+  : import.meta.env.VITE_API_BASE ?? "/wp-json/autowash/v1";
 
 export const api: ApiClient =
   mode === "rest" ? withFallback(restClient(base), mockClient) : mockClient;
