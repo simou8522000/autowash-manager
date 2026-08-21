@@ -27,6 +27,8 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /vehicles` — `{customerId, plate, type?, brand?, model?, year?, color?, vin?}` → `{id}` (201)
 - ✅ `POST /bookings/{id}/transition` — `{action: start|complete|cancel|no_show}` → `{ok:true}`
 - ✅ `POST /payments` — `{amount, method, bookingId?, reference?, notes?}` → `{id}` (201)
+- ✅ `POST /inventory` — `{name, unit, stock?, minimum?}` → `{id}` (201)
+- ✅ `POST /inventory/{id}/adjust` — `{delta}` (signed) → `{ok:true}`
 
 Validation failures return `400` (`invalid_input`); domain rule violations
 return `422` (`rule_violation`). Full booking creation (`POST /bookings`, which
@@ -37,8 +39,14 @@ needs line assembly from the catalogue) is the next write to add.
 `GET /payments/summary` (today's takings by tender) and `GET /payments/invoices`
 are served from it. Money is stored as integer minor units + currency code.
 
+**Inventory** is a real DDD domain too (`src/Domain/Inventory`, aggregate +
+events + mapper + `awm_inventory` migration 1.10.0 + `InventoryService`):
+`GET /inventory` is served from it; stock moves only through signed
+`adjustStock`, and "low stock" (stock ≤ minimum) is derived, never stored.
+Quantities are whole integer counts in each item's unit — not money.
+
 Not yet implemented server-side (dashboard schedule/revenue, employees,
-inventory, reports, whatsapp, loyalty, coupons). The frontend REST
+reports, whatsapp, loyalty, coupons). The frontend REST
 client **falls back to mock data per-endpoint** (`withFallback` in
 `client.ts`), so the whole app keeps working while backend coverage grows —
 live endpoints show real data, the rest show sample data.

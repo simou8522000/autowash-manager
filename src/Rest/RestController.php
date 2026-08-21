@@ -12,6 +12,9 @@ use AutoWashManager\Application\Booking\Command\StartBooking;
 use AutoWashManager\Application\Customer\Command\CreateCustomer;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
+use AutoWashManager\Application\Inventory\Command\AdjustInventoryStock;
+use AutoWashManager\Application\Inventory\Command\CreateInventoryItem;
+use AutoWashManager\Application\Inventory\InventoryService;
 use AutoWashManager\Application\Payment\Command\RecordPayment;
 use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
@@ -25,6 +28,7 @@ use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\Name\PersonName;
+use AutoWashManager\Domain\Inventory\InventoryItemId;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
@@ -66,6 +70,7 @@ final class RestController implements SubscriberInterface
         private readonly VehicleService $vehicles,
         private readonly ServiceCatalogService $services,
         private readonly PaymentService $payments,
+        private readonly InventoryService $inventory,
     ) {
     }
 
@@ -86,12 +91,15 @@ final class RestController implements SubscriberInterface
         $this->route('/services', 'listServices', Capabilities::MANAGE_CATALOG);
         $this->route('/payments/summary', 'paymentsSummary', Capabilities::VIEW_REPORTS);
         $this->route('/payments/invoices', 'paymentsInvoices', Capabilities::VIEW_REPORTS);
+        $this->route('/inventory', 'listInventory', Capabilities::MANAGE_BRANCHES);
 
         // Writes.
         $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
         $this->route('/vehicles', 'registerVehicle', Capabilities::MANAGE_VEHICLES, 'POST');
         $this->route('/bookings/(?P<id>\d+)/transition', 'transitionBooking', Capabilities::MANAGE_BOOKINGS, 'POST');
         $this->route('/payments', 'recordPayment', Capabilities::MANAGE_BOOKINGS, 'POST');
+        $this->route('/inventory', 'createInventoryItem', Capabilities::MANAGE_BRANCHES, 'POST');
+        $this->route('/inventory/(?P<id>\d+)/adjust', 'adjustInventoryStock', Capabilities::MANAGE_BRANCHES, 'POST');
     }
 
     // -----------------------------------------------------------------------
@@ -269,9 +277,79 @@ final class RestController implements SubscriberInterface
         return $this->ok($out);
     }
 
+    public function listInventory(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $result = $this->inventory->list($branch->requireId(), Pagination::firstPage(self::PAGE_SIZE));
+
+        $out = [];
+        foreach ($result->items as $item) {
+            $out[] = $this->serializer->inventoryItem($item);
+        }
+
+        return $this->ok($out);
+    }
+
     // -----------------------------------------------------------------------
     // Write endpoints
     // -----------------------------------------------------------------------
+
+    public function createInventoryItem(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $name = trim((string) $request->get_param('name'));
+        $unit = trim((string) $request->get_param('unit'));
+
+        if ('' === $name || '' === $unit) {
+            return $this->badRequest(__('Name and unit are required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->inventory->create(new CreateInventoryItem(
+                branchId: $branch->requireId(),
+                name: $name,
+                unit: $unit,
+                stock: $this->intOrNull($request, 'stock') ?? 0,
+                minimum: $this->intOrNull($request, 'minimum') ?? 0,
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    public function adjustInventoryStock(WP_REST_Request $request): WP_REST_Response
+    {
+        $delta = $this->intOrNull($request, 'delta');
+
+        if (null === $delta) {
+            return $this->badRequest(__('A stock delta is required.', 'autowash-manager'));
+        }
+
+        try {
+            $this->inventory->adjustStock(new AdjustInventoryStock(
+                itemId: InventoryItemId::fromInt((int) $request['id']),
+                delta: $delta,
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return $this->ok(['ok' => true]);
+    }
 
     public function recordPayment(WP_REST_Request $request): WP_REST_Response
     {

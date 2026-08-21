@@ -8,6 +8,7 @@ use AutoWashManager\Domain\Booking\Booking;
 use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Application\Payment\PaymentsSummary;
 use AutoWashManager\Domain\Customer\Customer;
+use AutoWashManager\Domain\Inventory\InventoryItem;
 use AutoWashManager\Domain\Payment\Payment;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
@@ -156,6 +157,20 @@ final class Serializer
                 ?? (null !== $bookingId ? 'Booking #' . $bookingId->toInt() : '—'),
             'amount'   => $this->money($payment->amount()),
             'method'   => sprintf('%s %s', $this->methodIcon($payment->method()), $this->methodLabel($payment->method())),
+        ];
+    }
+
+    /**
+     * @return array{id:int,name:string,unit:string,stock:int,minimum:int}
+     */
+    public function inventoryItem(InventoryItem $item): array
+    {
+        return [
+            'id'      => $item->requireId()->toInt(),
+            'name'    => $item->name(),
+            'unit'    => $item->unit(),
+            'stock'   => $item->stock(),
+            'minimum' => $item->minimum(),
         ];
     }
 
