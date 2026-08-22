@@ -64,4 +64,19 @@ interface PaymentRepositoryInterface
      * @return array<string, int>
      */
     public function methodTotals(BranchId $branchId, DateRange $range): array;
+
+    /**
+     * Lifetime revenue attributed to each of the given coupons at the branch, as
+     * minor-unit integers keyed by coupon id. A coupon with no attributed payment
+     * is absent from the result; an empty id list returns an empty array.
+     *
+     * The currency is re-attached one layer up, exactly as methodTotals(): the
+     * branch has one currency, so summing its minor units is safe, but the
+     * repository never invents a Currency.
+     *
+     * @param list<int> $couponIds
+     *
+     * @return array<int, int>
+     */
+    public function revenueByCoupon(BranchId $branchId, array $couponIds): array;
 }

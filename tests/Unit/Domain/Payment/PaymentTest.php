@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AutoWashManager\Tests\Unit\Domain\Payment;
 
 use AutoWashManager\Domain\Booking\BookingId;
+use AutoWashManager\Domain\Coupon\CouponId;
 use AutoWashManager\Domain\Branch\BranchId;
 use AutoWashManager\Domain\Payment\Event\PaymentRecorded;
 use AutoWashManager\Domain\Payment\Payment;
@@ -89,6 +90,19 @@ final class PaymentTest extends TestCase
         $this->assertNotNull($withBooking->bookingId());
         $this->assertSame(7, $withBooking->bookingId()?->toInt());
         $this->assertNull($this->record(3500, PaymentMethod::Card)->bookingId());
+    }
+
+    public function testTheCouponLinkIsOptionalAndPreserved(): void
+    {
+        $withCoupon = Payment::record(
+            branchId: BranchId::fromInt(self::BRANCH),
+            amount: $this->euros(3500),
+            method: PaymentMethod::Card,
+            couponId: CouponId::fromInt(9),
+        );
+
+        $this->assertSame(9, $withCoupon->couponId()?->toInt());
+        $this->assertNull($this->record(3500, PaymentMethod::Card)->couponId());
     }
 
     public function testReferenceAndNotesAreTrimmedAndEmptyBecomesNull(): void

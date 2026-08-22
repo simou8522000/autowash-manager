@@ -45,6 +45,7 @@ final class PaymentService
             amount: $command->amount,
             method: $command->method,
             bookingId: $command->bookingId,
+            couponId: $command->couponId,
             reference: $command->reference,
             notes: $command->notes,
             paidAt: $command->paidAt,
@@ -86,5 +87,27 @@ final class PaymentService
         }
 
         return new PaymentsSummary(Money::fromMinorUnits($grand, $currency), $byMethod);
+    }
+
+    /**
+     * Lifetime revenue attributed to each of the given coupons, in the branch's
+     * currency, keyed by coupon id. A coupon with no attributed payment is absent.
+     * The currency is applied here — the repository returns bare minor units.
+     *
+     * @param list<int> $couponIds
+     *
+     * @return array<int, Money>
+     */
+    public function revenueByCoupon(Branch $branch, array $couponIds): array
+    {
+        $currency = $branch->currency();
+        $totals   = $this->payments->revenueByCoupon($branch->requireId(), $couponIds);
+
+        $revenue = [];
+        foreach ($totals as $couponId => $minor) {
+            $revenue[$couponId] = Money::fromMinorUnits($minor, $currency);
+        }
+
+        return $revenue;
     }
 }

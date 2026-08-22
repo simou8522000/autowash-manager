@@ -203,4 +203,47 @@ final class WpdbPaymentRepository extends AbstractRepository implements PaymentR
 
         return $totals;
     }
+
+    /**
+     * @param list<int> $couponIds
+     *
+     * @return array<int, int>
+     */
+    public function revenueByCoupon(BranchId $branchId, array $couponIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $couponIds)));
+
+        if ([] === $ids) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '%d'));
+
+        [$where, $params] = $this->scopedWhere(
+            [sprintf('`coupon_id` IN (%s)', $placeholders)],
+            $ids,
+            $branchId
+        );
+
+        $sql = sprintf(
+            'SELECT `coupon_id` AS coupon_id, COALESCE(SUM(`amount_minor_units`), 0) AS total '
+            . 'FROM %s WHERE %s GROUP BY `coupon_id`',
+            $this->quotedTable(),
+            $where
+        );
+
+        $prepared = $this->prepare($sql, $params);
+
+        /** @var list<array<string, mixed>> $rows */
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- argument is already prepared by prepare().
+        $rows = $this->wpdb->get_results($prepared, ARRAY_A);
+
+        $totals = [];
+
+        foreach ($rows as $row) {
+            $totals[(int) ($row['coupon_id'] ?? 0)] = (int) ($row['total'] ?? 0);
+        }
+
+        return $totals;
+    }
 }

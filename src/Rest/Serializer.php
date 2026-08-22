@@ -224,12 +224,13 @@ final class Serializer
     }
 
     /**
-     * Coupon revenue (money attributable to the code) is not tracked yet — it
-     * needs payment→coupon attribution — so it is reported as 0 for now.
+     * Coupon revenue is the money taken on payments that recorded this coupon,
+     * summed by the Payments module and passed in as Money (zero when the code has
+     * no attributed payment yet).
      *
      * @return array{code:string,discount:string,validity:string,uses:int,revenue:float}
      */
-    public function coupon(Coupon $coupon, Currency $currency, DateTimeZone $tz): array
+    public function coupon(Coupon $coupon, Currency $currency, DateTimeZone $tz, Money $revenue): array
     {
         $discount = $coupon->discount();
 
@@ -245,7 +246,7 @@ final class Serializer
             'discount' => $label,
             'validity' => $this->couponValidity($coupon, $tz),
             'uses'     => $coupon->timesUsed(),
-            'revenue'  => 0.0,
+            'revenue'  => $this->money($revenue),
         ];
     }
 

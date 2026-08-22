@@ -29,7 +29,7 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /bookings/{id}/transition` — `{action: start|complete|cancel|no_show}` → `{ok:true}`
 - ✅ `POST /services` — `{name, price, durationMinutes, description?, onlineBookable?}` → `{id}` (201)
 - ✅ `POST /employees` — `{name, phone?}` → `{id}` (201)
-- ✅ `POST /payments` — `{amount, method, bookingId?, reference?, notes?}` → `{id}` (201)
+- ✅ `POST /payments` — `{amount, method, bookingId?, couponId?, reference?, notes?}` → `{id}` (201)
 - ✅ `POST /inventory` — `{name, unit, stock?, minimum?}` → `{id}` (201)
 - ✅ `POST /inventory/{id}/adjust` — `{delta}` (signed) → `{ok:true}`
 - ✅ `POST /loyalty/accounts` — `{customerId}` → `{id}` (201)
@@ -75,8 +75,10 @@ Discount value object + create/redeem/activate/deactivate events + mapper +
 `awm_coupons` migration 1.12.0 + `CouponService`): `GET /coupons` is served from
 it. Discount is a type + integer value (percentage or minor units); validity is
 a window (expiry is derived, not stored); code uniqueness among active coupons
-is enforced in the application layer. Coupon `revenue` is reported as 0 pending
-payment→coupon attribution.
+is enforced in the application layer. Coupon `revenue` is now attributed: a
+payment records the `coupon_id` it was taken against (migration 1.14.0), and
+`PaymentRepositoryInterface::revenueByCoupon` sums each code's lifetime takings,
+which `GET /coupons` reports per row.
 
 Not yet implemented server-side (dashboard schedule/revenue, employees,
 reports, whatsapp). The frontend REST
@@ -94,8 +96,9 @@ customers registered in the branch-local day) and **returning-rate**
 customers with more than one completed wash) are now projected live too. The
 dashboard **average rating** is now live as well, from the Review domain
 (`ReviewRepositoryInterface::branchAverageRating`, the mean of a branch's star
-ratings). Only coupon **revenue** is still emitted as `0`, pending payment→coupon
-attribution.
+ratings), and **coupon revenue** is attributed from payments
+(`PaymentRepositoryInterface::revenueByCoupon`). Every dashboard and coupon
+figure that once read `0` is now a real projection.
 
 **Reviews** is a real DDD domain (`src/Domain/Review`, Review aggregate +
 Rating value object + `awm_reviews` migration 1.13.0 + `ReviewService`): a

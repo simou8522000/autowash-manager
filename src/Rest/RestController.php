@@ -399,9 +399,21 @@ final class RestController implements SubscriberInterface
         $currency = $branch->currency();
         $tz       = $branch->timezone()->toDateTimeZone();
 
+        $ids = [];
+        foreach ($result->items as $coupon) {
+            $ids[] = $coupon->requireId()->toInt();
+        }
+        $revenue = $this->payments->revenueByCoupon($branch, $ids);
+
         $out = [];
         foreach ($result->items as $coupon) {
-            $out[] = $this->serializer->coupon($coupon, $currency, $tz);
+            $couponId = $coupon->requireId()->toInt();
+            $out[]    = $this->serializer->coupon(
+                $coupon,
+                $currency,
+                $tz,
+                $revenue[$couponId] ?? Money::zero($currency)
+            );
         }
 
         return $this->ok($out);
@@ -602,6 +614,7 @@ final class RestController implements SubscriberInterface
                 amount: Money::fromDecimalString((string) $amount, $branch->currency()),
                 method: PaymentMethod::tryFrom((string) $request->get_param('method')) ?? PaymentMethod::Cash,
                 bookingId: BookingId::fromNullable($this->intOrNull($request, 'bookingId')),
+                couponId: CouponId::fromNullable($this->intOrNull($request, 'couponId')),
                 reference: $this->stringOrNull($request, 'reference'),
                 notes: $this->stringOrNull($request, 'notes'),
             ));

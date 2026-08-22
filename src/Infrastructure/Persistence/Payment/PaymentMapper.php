@@ -6,6 +6,7 @@ namespace AutoWashManager\Infrastructure\Persistence\Payment;
 
 use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Branch\BranchId;
+use AutoWashManager\Domain\Coupon\CouponId;
 use AutoWashManager\Domain\Payment\Payment;
 use AutoWashManager\Domain\Payment\PaymentId;
 use AutoWashManager\Domain\Payment\PaymentMethod;
@@ -50,6 +51,7 @@ final class PaymentMapper
             id: PaymentId::fromScalar($this->requireScalar($row, 'id')),
             branchId: BranchId::fromScalar($this->requireScalar($row, 'branch_id')),
             bookingId: BookingId::fromNullable($this->nullableScalar($row, 'booking_id')),
+            couponId: CouponId::fromNullable($this->nullableScalar($row, 'coupon_id')),
             amount: Money::fromMinorUnits((int) ($row['amount_minor_units'] ?? 0), $currency),
             method: PaymentMethod::tryFrom((string) ($row['method'] ?? '')) ?? PaymentMethod::Cash,
             reference: $this->nullableString($row['reference'] ?? null),
@@ -68,6 +70,7 @@ final class PaymentMapper
         return [
             'branch_id'          => $payment->branchId()->toInt(),
             'booking_id'         => $payment->bookingId()?->toInt(),
+            'coupon_id'          => $payment->couponId()?->toInt(),
             'amount_minor_units' => $payment->amount()->minorUnits,
             'currency_code'      => (string) $payment->amount()->currency,
             'method'             => $payment->method()->value,
@@ -89,6 +92,7 @@ final class PaymentMapper
         return [
             '%d', // branch_id
             '%d', // booking_id
+            '%d', // coupon_id
             '%d', // amount_minor_units
             '%s', // currency_code
             '%s', // method

@@ -6,6 +6,7 @@ namespace AutoWashManager\Domain\Payment;
 
 use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Branch\BranchId;
+use AutoWashManager\Domain\Coupon\CouponId;
 use AutoWashManager\Domain\Payment\Event\PaymentRecorded;
 use AutoWashManager\Domain\Shared\Aggregate\AggregateRoot;
 use AutoWashManager\Domain\Shared\Aggregate\HasTimestamps;
@@ -35,6 +36,12 @@ use DateTimeZone;
  * (consistent with every other table here); the payment does not load or mutate
  * the booking.
  *
+ * COUPON IS OPTIONAL, and is attribution only. When a discount code was applied
+ * to the transaction, the coupon's id is recorded so a coupon's revenue — the
+ * money taken on transactions that used it — can be summed. Like the booking it
+ * is a logical link the payment never loads, and it does not affect the amount
+ * (the amount is whatever was taken, already net of any discount).
+ *
  * BRANCH AND AMOUNT ARE IMMUTABLE. Both are fixed at the moment money is taken
  * and there is no method to move a payment between branches or restate its value.
  *
@@ -53,6 +60,7 @@ final class Payment implements AggregateRoot
         private ?PaymentId $id,
         private readonly BranchId $branchId,
         private readonly ?BookingId $bookingId,
+        private readonly ?CouponId $couponId,
         private readonly Money $amount,
         private readonly PaymentMethod $method,
         private readonly ?string $reference,
@@ -79,6 +87,7 @@ final class Payment implements AggregateRoot
         Money $amount,
         PaymentMethod $method,
         ?BookingId $bookingId = null,
+        ?CouponId $couponId = null,
         ?string $reference = null,
         ?string $notes = null,
         ?DateTimeImmutable $paidAt = null,
@@ -98,6 +107,7 @@ final class Payment implements AggregateRoot
             id: null,
             branchId: $branchId,
             bookingId: $bookingId,
+            couponId: $couponId,
             amount: $amount,
             method: $method,
             reference: self::clean($reference, self::MAX_REFERENCE_LENGTH),
@@ -128,6 +138,7 @@ final class Payment implements AggregateRoot
         PaymentId $id,
         BranchId $branchId,
         ?BookingId $bookingId,
+        ?CouponId $couponId,
         Money $amount,
         PaymentMethod $method,
         ?string $reference,
@@ -140,6 +151,7 @@ final class Payment implements AggregateRoot
             id: $id,
             branchId: $branchId,
             bookingId: $bookingId,
+            couponId: $couponId,
             amount: $amount,
             method: $method,
             reference: $reference,
@@ -203,6 +215,11 @@ final class Payment implements AggregateRoot
     public function bookingId(): ?BookingId
     {
         return $this->bookingId;
+    }
+
+    public function couponId(): ?CouponId
+    {
+        return $this->couponId;
     }
 
     public function amount(): Money
