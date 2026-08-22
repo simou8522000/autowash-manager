@@ -32,6 +32,8 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /loyalty/accounts` — `{customerId}` → `{id}` (201)
 - ✅ `POST /loyalty/accounts/{id}/earn` — `{points}` → `{ok:true}`
 - ✅ `POST /loyalty/accounts/{id}/redeem` — `{points}` → `{ok:true}`
+- ✅ `POST /coupons` — `{code, discountType, discountValue, startsAt?, endsAt?}` → `{id}` (201)
+- ✅ `POST /coupons/{id}/redeem` — → `{ok:true}`
 
 Validation failures return `400` (`invalid_input`); domain rule violations
 return `422` (`rule_violation`). Full booking creation (`POST /bookings`, which
@@ -55,8 +57,16 @@ integer balances that move only through earn/redeem (no overdraft); one account
 per customer is enforced in the application layer. `GET /loyalty/rules` stays a
 static/config value for now.
 
+**Coupons** is a real DDD domain (`src/Domain/Coupon`, Coupon aggregate +
+Discount value object + create/redeem/activate/deactivate events + mapper +
+`awm_coupons` migration 1.12.0 + `CouponService`): `GET /coupons` is served from
+it. Discount is a type + integer value (percentage or minor units); validity is
+a window (expiry is derived, not stored); code uniqueness among active coupons
+is enforced in the application layer. Coupon `revenue` is reported as 0 pending
+payment→coupon attribution.
+
 Not yet implemented server-side (dashboard schedule/revenue, employees,
-reports, whatsapp, coupons). The frontend REST
+reports, whatsapp). The frontend REST
 client **falls back to mock data per-endpoint** (`withFallback` in
 `client.ts`), so the whole app keeps working while backend coverage grows —
 live endpoints show real data, the rest show sample data.

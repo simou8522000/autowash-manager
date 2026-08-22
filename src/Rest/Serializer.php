@@ -7,6 +7,7 @@ namespace AutoWashManager\Rest;
 use AutoWashManager\Domain\Booking\Booking;
 use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Application\Payment\PaymentsSummary;
+use AutoWashManager\Domain\Coupon\Coupon;
 use AutoWashManager\Domain\Customer\Customer;
 use AutoWashManager\Domain\Inventory\InventoryItem;
 use AutoWashManager\Domain\Loyalty\LoyaltyAccount;
@@ -14,6 +15,7 @@ use AutoWashManager\Domain\Payment\Payment;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
 use AutoWashManager\Domain\ServiceCatalog\Service;
+use AutoWashManager\Domain\Shared\Currency;
 use AutoWashManager\Domain\Shared\Money;
 use AutoWashManager\Domain\Vehicle\Vehicle;
 use DateTimeZone;
@@ -188,9 +190,49 @@ final class Serializer
         ];
     }
 
+    /**
+     * Coupon revenue (money attributable to the code) is not tracked yet — it
+     * needs payment→coupon attribution — so it is reported as 0 for now.
+     *
+     * @return array{code:string,discount:string,validity:string,uses:int,revenue:float}
+     */
+    public function coupon(Coupon $coupon, Currency $currency, DateTimeZone $tz): array
+    {
+        $discount = $coupon->discount();
+        $label    = $discount->isPercentage()
+            ? sprintf('%d%% OFF', $discount->value)
+            : sprintf('%s %s OFF', (string) $currency, Money::fromMinorUnits($discount->value, $currency)->toDecimalString());
+
+        return [
+            'code'     => $coupon->code(),
+            'discount' => $label,
+            'validity' => $this->couponValidity($coupon, $tz),
+            'uses'     => $coupon->timesUsed(),
+            'revenue'  => 0.0,
+        ];
+    }
+
     public function money(Money $money): float
     {
         return (float) $money->toDecimalString();
+    }
+
+    private function couponValidity(Coupon $coupon, DateTimeZone $tz): string
+    {
+        $starts = $coupon->startsAt();
+        $ends   = $coupon->endsAt();
+
+        if (null !== $starts && null !== $ends) {
+            return sprintf('%s → %s', $starts->setTimezone($tz)->format('d M'), $ends->setTimezone($tz)->format('d M'));
+        }
+        if (null !== $ends) {
+            return sprintf('Until %s', $ends->setTimezone($tz)->format('d M'));
+        }
+        if (null !== $starts) {
+            return sprintf('From %s', $starts->setTimezone($tz)->format('d M'));
+        }
+
+        return 'No expiry';
     }
 
     private function methodLabel(PaymentMethod $method): string

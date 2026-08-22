@@ -9,6 +9,7 @@ use AutoWashManager\Core\Provider\AdminProvider;
 use AutoWashManager\Core\Provider\BookingProvider;
 use AutoWashManager\Core\Provider\BranchProvider;
 use AutoWashManager\Core\Provider\CoreProvider;
+use AutoWashManager\Core\Provider\CouponProvider;
 use AutoWashManager\Core\Provider\CustomerProvider;
 use AutoWashManager\Core\Provider\DashboardProvider;
 use AutoWashManager\Core\Provider\VehicleProvider;
@@ -64,6 +65,7 @@ final class Plugin
         PaymentProvider::class,
         InventoryProvider::class,
         LoyaltyProvider::class,
+        CouponProvider::class,
         ReportingProvider::class,
         DashboardProvider::class,
         RestProvider::class,

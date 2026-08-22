@@ -12,6 +12,9 @@ use AutoWashManager\Application\Booking\Command\StartBooking;
 use AutoWashManager\Application\Customer\Command\CreateCustomer;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
+use AutoWashManager\Application\Coupon\Command\CreateCoupon;
+use AutoWashManager\Application\Coupon\Command\RedeemCoupon;
+use AutoWashManager\Application\Coupon\CouponService;
 use AutoWashManager\Application\Inventory\Command\AdjustInventoryStock;
 use AutoWashManager\Application\Inventory\Command\CreateInventoryItem;
 use AutoWashManager\Application\Inventory\InventoryService;
@@ -30,6 +33,8 @@ use AutoWashManager\Core\Security\Capabilities;
 use AutoWashManager\Domain\Booking\Booking;
 use AutoWashManager\Domain\Booking\BookingId;
 use AutoWashManager\Domain\Branch\Branch;
+use AutoWashManager\Domain\Coupon\CouponId;
+use AutoWashManager\Domain\Coupon\Discount;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Inventory\InventoryItemId;
@@ -77,6 +82,7 @@ final class RestController implements SubscriberInterface
         private readonly PaymentService $payments,
         private readonly InventoryService $inventory,
         private readonly LoyaltyService $loyalty,
+        private readonly CouponService $coupons,
     ) {
     }
 
@@ -99,6 +105,7 @@ final class RestController implements SubscriberInterface
         $this->route('/payments/invoices', 'paymentsInvoices', Capabilities::VIEW_REPORTS);
         $this->route('/inventory', 'listInventory', Capabilities::MANAGE_BRANCHES);
         $this->route('/loyalty/members', 'listLoyaltyMembers', Capabilities::MANAGE_CUSTOMERS);
+        $this->route('/coupons', 'listCoupons', Capabilities::MANAGE_CATALOG);
 
         // Writes.
         $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
@@ -110,6 +117,8 @@ final class RestController implements SubscriberInterface
         $this->route('/loyalty/accounts', 'openLoyaltyAccount', Capabilities::MANAGE_CUSTOMERS, 'POST');
         $this->route('/loyalty/accounts/(?P<id>\d+)/earn', 'earnLoyaltyPoints', Capabilities::MANAGE_CUSTOMERS, 'POST');
         $this->route('/loyalty/accounts/(?P<id>\d+)/redeem', 'redeemLoyaltyPoints', Capabilities::MANAGE_CUSTOMERS, 'POST');
+        $this->route('/coupons', 'createCoupon', Capabilities::MANAGE_CATALOG, 'POST');
+        $this->route('/coupons/(?P<id>\d+)/redeem', 'redeemCoupon', Capabilities::MANAGE_BOOKINGS, 'POST');
     }
 
     // -----------------------------------------------------------------------
@@ -332,9 +341,70 @@ final class RestController implements SubscriberInterface
         return $this->ok($out);
     }
 
+    public function listCoupons(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $result   = $this->coupons->list($branch->requireId(), Pagination::firstPage(self::PAGE_SIZE));
+        $currency = $branch->currency();
+        $tz       = $branch->timezone()->toDateTimeZone();
+
+        $out = [];
+        foreach ($result->items as $coupon) {
+            $out[] = $this->serializer->coupon($coupon, $currency, $tz);
+        }
+
+        return $this->ok($out);
+    }
+
     // -----------------------------------------------------------------------
     // Write endpoints
     // -----------------------------------------------------------------------
+
+    public function createCoupon(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $code = trim((string) $request->get_param('code'));
+        if ('' === $code) {
+            return $this->badRequest(__('A coupon code is required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->coupons->create(new CreateCoupon(
+                branchId: $branch->requireId(),
+                code: $code,
+                discount: $this->discountFrom($request, $branch),
+                startsAt: $this->dateParam($request, 'startsAt', $branch),
+                endsAt: $this->dateParam($request, 'endsAt', $branch),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    public function redeemCoupon(WP_REST_Request $request): WP_REST_Response
+    {
+        try {
+            $this->coupons->redeem(new RedeemCoupon(CouponId::fromInt((int) $request['id'])));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return $this->ok(['ok' => true]);
+    }
 
     public function openLoyaltyAccount(WP_REST_Request $request): WP_REST_Response
     {
@@ -598,6 +668,44 @@ final class RestController implements SubscriberInterface
         $requested = (int) ($request->get_param('branch') ?? 0);
 
         return $this->branchContext->resolve($requested);
+    }
+
+    /**
+     * Builds a Discount from the request: a percentage (1..100) or a fixed amount
+     * given as a major-unit decimal, converted to the branch currency's minor
+     * units.
+     *
+     * @throws InvalidValueException
+     */
+    private function discountFrom(WP_REST_Request $request, Branch $branch): Discount
+    {
+        $value = (string) ($request->get_param('discountValue') ?? '0');
+
+        if ('percentage' === (string) $request->get_param('discountType')) {
+            return Discount::percentage((int) $value);
+        }
+
+        return Discount::fixed(Money::fromDecimalString($value, $branch->currency())->minorUnits);
+    }
+
+    /**
+     * A `Y-m-d` request value parsed at the start of that day in the branch's
+     * timezone, or null when absent or malformed.
+     */
+    private function dateParam(WP_REST_Request $request, string $key, Branch $branch): ?DateTimeImmutable
+    {
+        $raw = $this->stringOrNull($request, $key);
+        if (null === $raw) {
+            return null;
+        }
+
+        $parsed = DateTimeImmutable::createFromFormat(
+            '!Y-m-d',
+            $raw,
+            $branch->timezone()->toDateTimeZone()
+        );
+
+        return false === $parsed ? null : $parsed;
     }
 
     /**
