@@ -182,12 +182,12 @@ final class Serializer
      */
     public function staff(Staff $staff): array
     {
-        $role = $staff->role();
-
         return [
             'id'                => $staff->requireId()->toInt(),
             'name'              => $staff->fullName(),
-            'role'              => null !== $role && '' !== $role ? $role : 'Staff',
+            // Staff::normaliseRole() collapses a blank role to null, so a fallback
+            // on null alone is enough — the role is never an empty string.
+            'role'              => $staff->role() ?? 'Staff',
             'carsToday'         => 0,
             'status'            => $staff->isActive() ? 'working' : 'off',
             'carsTotal'         => 0,
