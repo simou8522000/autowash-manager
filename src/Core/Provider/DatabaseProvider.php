@@ -16,6 +16,7 @@ use AutoWashManager\Database\Migration\MigrationRegistry;
 use AutoWashManager\Database\Migration\Migrator;
 use AutoWashManager\Database\Migration\Version\AddComparableNameColumns;
 use AutoWashManager\Database\Migration\Version\AddPaymentCouponColumn;
+use AutoWashManager\Database\Migration\Version\AddStaffRoleAndCommission;
 use AutoWashManager\Database\Migration\Version\CreateBookingTables;
 use AutoWashManager\Database\Migration\Version\CreateBranchTable;
 use AutoWashManager\Database\Migration\Version\CreateCustomerTable;
@@ -69,6 +70,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                     new CreateCouponTable($wpdb),
                     new CreateReviewTable($wpdb),
                     new AddPaymentCouponColumn($wpdb),
+                    new AddStaffRoleAndCommission($wpdb),
                 ]);
             }
         );

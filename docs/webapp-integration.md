@@ -28,7 +28,7 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /bookings` — `{customerId, vehicleId, serviceId, date: "Y-m-d", time: "H:i", notes?}` → `{id}` (201)
 - ✅ `POST /bookings/{id}/transition` — `{action: start|complete|cancel|no_show}` → `{ok:true}`
 - ✅ `POST /services` — `{name, price, durationMinutes, description?, onlineBookable?}` → `{id}` (201)
-- ✅ `POST /employees` — `{name, phone?}` → `{id}` (201)
+- ✅ `POST /employees` — `{name, phone?, role?, commissionPct?}` → `{id}` (201)
 - ✅ `POST /payments` — `{amount, method, bookingId?, couponId?, reference?, notes?}` → `{id}` (201)
 - ✅ `POST /inventory` — `{name, unit, stock?, minimum?}` → `{id}` (201)
 - ✅ `POST /inventory/{id}/adjust` — `{delta}` (signed) → `{ok:true}`
@@ -45,12 +45,12 @@ into a priced `BookingLine` snapshot via `BookingLineAssembler`, then registers
 the booking (the branch is derived from the customer, and the start time may not
 be in the past). `date` + `time` are read in the branch timezone.
 
-**Employees** map to the `Staff` aggregate — deliberately the smallest in the
-project (name, phone, active flag). The web app's `role`, `commission` and
-performance figures (cars, revenue, average time, rating) are not modelled yet,
-so `GET /employees` reports them as neutral defaults and `POST /employees`
-persists only the name and optional phone; the extra fields are accepted and
-ignored until `Staff` grows to carry them.
+**Employees** map to the `Staff` aggregate. It now carries `role` (free text,
+capped) and `commission_pct` (0..100) alongside the name, phone and active flag
+(migration 1.15.0), so `GET`/`POST /employees` persist and report both. The
+remaining performance figures on the employee screen — cars, revenue, average
+service time and rating — are still neutral defaults: they need booking→staff
+assignment, which the roster does not model yet.
 
 **Payments** is now a real DDD domain (`src/Domain/Payment`, aggregate + events
 + mapper + `awm_payments` migration 1.9.0 + `PaymentService`):

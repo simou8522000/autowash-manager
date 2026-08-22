@@ -53,6 +53,8 @@ final class StaffMapper
             phone: $this->toPhone($row['phone'] ?? null),
             status: StaffStatus::tryFrom((string) ($row['status'] ?? '')) ?? StaffStatus::Inactive,
             displayOrder: (int) ($row['display_order'] ?? 0),
+            role: $this->nullableString($row['role'] ?? null),
+            commissionPct: (int) ($row['commission_pct'] ?? 0),
             createdAt: $this->toDateTime($row['created_at'] ?? null),
             updatedAt: $this->toDateTime($row['updated_at'] ?? null),
         );
@@ -64,13 +66,15 @@ final class StaffMapper
     public function toRow(Staff $staff): array
     {
         return [
-            'branch_id'     => $staff->branchId()->toInt(),
-            'full_name'     => $staff->fullName(),
-            'phone'         => $staff->phone()?->e164,
-            'status'        => $staff->status()->value,
-            'display_order' => $staff->displayOrder(),
-            'created_at'    => $staff->createdAt()->format(self::DATETIME_FORMAT),
-            'updated_at'    => $staff->updatedAt()->format(self::DATETIME_FORMAT),
+            'branch_id'      => $staff->branchId()->toInt(),
+            'full_name'      => $staff->fullName(),
+            'phone'          => $staff->phone()?->e164,
+            'status'         => $staff->status()->value,
+            'display_order'  => $staff->displayOrder(),
+            'role'           => $staff->role(),
+            'commission_pct' => $staff->commissionPct(),
+            'created_at'     => $staff->createdAt()->format(self::DATETIME_FORMAT),
+            'updated_at'     => $staff->updatedAt()->format(self::DATETIME_FORMAT),
         ];
     }
 
@@ -88,6 +92,8 @@ final class StaffMapper
             '%s', // phone
             '%s', // status
             '%d', // display_order
+            '%s', // role
+            '%d', // commission_pct
             '%s', // created_at
             '%s', // updated_at
         ];

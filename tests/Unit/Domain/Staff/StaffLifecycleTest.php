@@ -420,6 +420,8 @@ final class StaffLifecycleTest extends TestCase
             phone: $phone,
             status: StaffStatus::Active,
             displayOrder: 0,
+            role: null,
+            commissionPct: 0,
             createdAt: $moment,
             updatedAt: $moment,
         );

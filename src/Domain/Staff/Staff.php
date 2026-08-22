@@ -60,6 +60,8 @@ final class Staff implements AggregateRoot
     use HasTimestamps;
 
     private const MAX_NAME_LENGTH = 150;
+    private const MAX_ROLE_LENGTH = 60;
+    private const MAX_COMMISSION  = 100;
 
     private function __construct(
         private ?StaffId $id,
@@ -68,6 +70,8 @@ final class Staff implements AggregateRoot
         private ?PhoneNumber $phone,
         private StaffStatus $status,
         private int $displayOrder,
+        private ?string $role,
+        private int $commissionPct,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ) {
@@ -90,6 +94,8 @@ final class Staff implements AggregateRoot
         string $fullName,
         ?PhoneNumber $phone = null,
         int $displayOrder = 0,
+        ?string $role = null,
+        int $commissionPct = 0,
         ?DateTimeImmutable $now = null,
     ): self {
         $timestamp = self::toUtc($now ?? new DateTimeImmutable('now', new DateTimeZone('UTC')));
@@ -101,6 +107,8 @@ final class Staff implements AggregateRoot
             phone: $phone,
             status: StaffStatus::Active,
             displayOrder: self::validateDisplayOrder($displayOrder),
+            role: self::normaliseRole($role),
+            commissionPct: self::validateCommission($commissionPct),
             createdAt: $timestamp,
             updatedAt: $timestamp,
         );
@@ -125,6 +133,8 @@ final class Staff implements AggregateRoot
         ?PhoneNumber $phone,
         StaffStatus $status,
         int $displayOrder,
+        ?string $role,
+        int $commissionPct,
         DateTimeImmutable $createdAt,
         DateTimeImmutable $updatedAt,
     ): self {
@@ -135,6 +145,8 @@ final class Staff implements AggregateRoot
             phone: $phone,
             status: $status,
             displayOrder: $displayOrder,
+            role: $role,
+            commissionPct: max(0, min(self::MAX_COMMISSION, $commissionPct)),
             createdAt: self::toUtc($createdAt),
             updatedAt: self::toUtc($updatedAt),
         );
@@ -223,6 +235,24 @@ final class Staff implements AggregateRoot
     public function displayOrder(): int
     {
         return $this->displayOrder;
+    }
+
+    /**
+     * The person's job title (Washer, Detailer, Manager…), or null when none was
+     * recorded. Free text rather than an enum: a branch's role names are its own,
+     * and the roster does not act on the value.
+     */
+    public function role(): ?string
+    {
+        return $this->role;
+    }
+
+    /**
+     * The commission rate as a whole percentage, 0..100. Zero when none was set.
+     */
+    public function commissionPct(): int
+    {
+        return $this->commissionPct;
     }
 
     // -----------------------------------------------------------------------
@@ -377,6 +407,40 @@ final class Staff implements AggregateRoot
         }
 
         return mb_substr($trimmed, 0, self::MAX_NAME_LENGTH);
+    }
+
+    /**
+     * Trims a role, capping its length and treating blank as "none".
+     */
+    private static function normaliseRole(?string $role): ?string
+    {
+        if (null === $role) {
+            return null;
+        }
+
+        $trimmed = trim(preg_replace('/\s+/u', ' ', $role) ?? '');
+
+        if ('' === $trimmed) {
+            return null;
+        }
+
+        return mb_substr($trimmed, 0, self::MAX_ROLE_LENGTH);
+    }
+
+    /**
+     * @throws InvalidValueException When the commission is outside 0..100.
+     */
+    private static function validateCommission(int $commissionPct): int
+    {
+        if ($commissionPct < 0 || $commissionPct > self::MAX_COMMISSION) {
+            throw InvalidValueException::because(
+                'Staff commission',
+                sprintf('must be a percentage between 0 and %d', self::MAX_COMMISSION),
+                (string) $commissionPct
+            );
+        }
+
+        return $commissionPct;
     }
 
     /**

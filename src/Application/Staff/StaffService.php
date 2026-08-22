@@ -77,6 +77,8 @@ final class StaffService
             fullName: $command->fullName,
             phone: $command->phone,
             displayOrder: $command->displayOrder,
+            role: $command->role,
+            commissionPct: $command->commissionPct,
         );
 
         $this->transactions->transactional(function () use ($staff): void {

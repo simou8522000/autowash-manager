@@ -774,10 +774,10 @@ final class RestController implements SubscriberInterface
     /**
      * Adds a person to the branch roster (the Staff aggregate).
      *
-     * The web app's "role", "commission" and performance figures are not modelled
-     * on Staff yet (see Serializer::staff), so only the name and optional phone are
-     * persisted here; the extra fields are accepted and ignored until Staff grows
-     * to carry them.
+     * Name, optional phone, role and commission are persisted. The employee
+     * screen's performance figures (cars, revenue, average time, rating) are still
+     * derived elsewhere and are not stored on Staff — they need booking→staff
+     * assignment, which does not exist yet.
      */
     public function createEmployee(WP_REST_Request $request): WP_REST_Response
     {
@@ -798,6 +798,8 @@ final class RestController implements SubscriberInterface
                 branchId: $branch->requireId(),
                 fullName: $name,
                 phone: null !== $phoneRaw ? PhoneNumber::fromInput($phoneRaw) : null,
+                role: $this->stringOrNull($request, 'role'),
+                commissionPct: $this->intOrNull($request, 'commissionPct') ?? 0,
             ));
         } catch (InvalidValueException $e) {
             return $this->badRequest($e->getMessage());

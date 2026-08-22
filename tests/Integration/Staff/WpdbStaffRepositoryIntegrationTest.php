@@ -84,6 +84,33 @@ final class WpdbStaffRepositoryIntegrationTest extends IntegrationTestCase
         $this->assertTrue($loaded->isActive());
     }
 
+    public function testRoleAndCommissionRoundTrip(): void
+    {
+        $staff = Staff::create(
+            branchId: BranchId::fromInt(self::BRANCH),
+            fullName: 'Omar',
+            role: 'Detailer',
+            commissionPct: 12,
+        );
+        $this->repository->save($staff);
+
+        $loaded = $this->repository->get($staff->requireId());
+
+        $this->assertSame('Detailer', $loaded->role());
+        $this->assertSame(12, $loaded->commissionPct());
+    }
+
+    public function testRoleAndCommissionDefaultToNullAndZero(): void
+    {
+        $staff = Staff::create(branchId: BranchId::fromInt(self::BRANCH), fullName: 'Ali');
+        $this->repository->save($staff);
+
+        $loaded = $this->repository->get($staff->requireId());
+
+        $this->assertNull($loaded->role());
+        $this->assertSame(0, $loaded->commissionPct());
+    }
+
     public function testAnAbsentPhoneRoundTripsAsNull(): void
     {
         // The one thing this mapper must get right: no number must come back as

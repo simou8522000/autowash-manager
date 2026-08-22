@@ -172,26 +172,28 @@ final class Serializer
     /**
      * Maps a Staff member to the web app's Employee shape.
      *
-     * Staff is deliberately the smallest aggregate in the project — it carries a
-     * name, phone and active flag and nothing else. The web app's role, commission
-     * and performance figures (cars, revenue, average time, rating) are not
-     * modelled yet, so they are reported as neutral defaults, the same convention
-     * the dashboard's rating and coupon revenue already follow.
+     * Role and commission are now real (a role falls back to a generic label when
+     * none was recorded). The performance figures — cars, revenue, average service
+     * time and rating — are still reported as neutral defaults: they need
+     * booking→staff assignment, which the roster does not model yet, the same
+     * convention the dashboard's earlier placeholders followed.
      *
      * @return array{id:int,name:string,role:string,carsToday:int,status:string,carsTotal:int,revenueGenerated:float,avgServiceMinutes:int,commissionPct:int,rating:float}
      */
     public function staff(Staff $staff): array
     {
+        $role = $staff->role();
+
         return [
             'id'                => $staff->requireId()->toInt(),
             'name'              => $staff->fullName(),
-            'role'              => 'Staff',
+            'role'              => null !== $role && '' !== $role ? $role : 'Staff',
             'carsToday'         => 0,
             'status'            => $staff->isActive() ? 'working' : 'off',
             'carsTotal'         => 0,
             'revenueGenerated'  => 0.0,
             'avgServiceMinutes' => 0,
-            'commissionPct'     => 0,
+            'commissionPct'     => $staff->commissionPct(),
             'rating'            => 0.0,
         ];
     }
