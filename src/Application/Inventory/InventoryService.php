@@ -101,6 +101,14 @@ final class InventoryService
         return $this->items->findAll($branchId, $pagination);
     }
 
+    /**
+     * @throws InventoryItemNotFoundException
+     */
+    public function get(InventoryItemId $id): InventoryItem
+    {
+        return $this->items->get($id);
+    }
+
     private function assertBranchAcceptsInventory(BranchId $branchId): void
     {
         if (!$this->branches->get($branchId)->isActive()) {

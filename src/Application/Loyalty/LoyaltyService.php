@@ -110,6 +110,14 @@ final class LoyaltyService
         return $this->accounts->findAll($branchId, $pagination);
     }
 
+    /**
+     * @throws LoyaltyAccountNotFoundException
+     */
+    public function get(LoyaltyAccountId $id): LoyaltyAccount
+    {
+        return $this->accounts->get($id);
+    }
+
     private function assertBranchAcceptsLoyalty(BranchId $branchId): void
     {
         if (!$this->branches->get($branchId)->isActive()) {

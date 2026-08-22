@@ -8,6 +8,16 @@ presentation layer (a new `src/Rest/` package alongside `src/Admin/`).
 The frontend contract lives in `webapp/src/api/client.ts` (`ApiClient`) and the
 JSON shapes in `webapp/src/types.ts`. Keep the two in sync.
 
+**Branch ownership on writes.** Every route is capability-gated. In addition,
+each write addressed by a surrogate id — `POST /bookings/{id}/transition`,
+`/coupons/{id}/redeem`, `/inventory/{id}/adjust`, `/loyalty/accounts/{id}/earn`
+and `/redeem` — first loads the record and rejects it with `404`
+(`not_found`) unless it belongs to the request's resolved branch. The 404 is
+deliberately indistinguishable from "no such id", so one branch cannot probe
+another's ids. This is what makes the id-addressed writes safe for a
+multi-branch (or future multi-tenant) deployment, where the reads were already
+branch-scoped.
+
 ## Implementation status
 
 The read layer is live in `src/Rest/` (`RestController`, `BranchContext`,

@@ -97,6 +97,14 @@ final class CouponService
         return $this->coupons->findAll($branchId, $pagination);
     }
 
+    /**
+     * @throws CouponNotFoundException
+     */
+    public function get(CouponId $id): Coupon
+    {
+        return $this->coupons->get($id);
+    }
+
     private function assertBranchAcceptsCoupons(BranchId $branchId): void
     {
         if (!$this->branches->get($branchId)->isActive()) {

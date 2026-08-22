@@ -475,8 +475,24 @@ final class RestController implements SubscriberInterface
 
     public function redeemCoupon(WP_REST_Request $request): WP_REST_Response
     {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $couponId = CouponId::fromInt((int) $request['id']);
+
         try {
-            $this->coupons->redeem(new RedeemCoupon(CouponId::fromInt((int) $request['id'])));
+            $coupon = $this->coupons->get($couponId);
+        } catch (Throwable) {
+            return $this->notFound();
+        }
+        if (!$coupon->branchId()->equals($branch->requireId())) {
+            return $this->notFound();
+        }
+
+        try {
+            $this->coupons->redeem(new RedeemCoupon($couponId));
         } catch (InvalidValueException $e) {
             return $this->badRequest($e->getMessage());
         } catch (Throwable $e) {
@@ -524,12 +540,26 @@ final class RestController implements SubscriberInterface
 
     private function applyLoyaltyPoints(WP_REST_Request $request, bool $earn): WP_REST_Response
     {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
         $points = $this->intOrNull($request, 'points');
         if (null === $points) {
             return $this->badRequest(__('A points amount is required.', 'autowash-manager'));
         }
 
         $accountId = LoyaltyAccountId::fromInt((int) $request['id']);
+
+        try {
+            $account = $this->loyalty->get($accountId);
+        } catch (Throwable) {
+            return $this->notFound();
+        }
+        if (!$account->branchId()->equals($branch->requireId())) {
+            return $this->notFound();
+        }
 
         try {
             if ($earn) {
@@ -579,15 +609,31 @@ final class RestController implements SubscriberInterface
 
     public function adjustInventoryStock(WP_REST_Request $request): WP_REST_Response
     {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
         $delta = $this->intOrNull($request, 'delta');
 
         if (null === $delta) {
             return $this->badRequest(__('A stock delta is required.', 'autowash-manager'));
         }
 
+        $itemId = InventoryItemId::fromInt((int) $request['id']);
+
+        try {
+            $item = $this->inventory->get($itemId);
+        } catch (Throwable) {
+            return $this->notFound();
+        }
+        if (!$item->branchId()->equals($branch->requireId())) {
+            return $this->notFound();
+        }
+
         try {
             $this->inventory->adjustStock(new AdjustInventoryStock(
-                itemId: InventoryItemId::fromInt((int) $request['id']),
+                itemId: $itemId,
                 delta: $delta,
             ));
         } catch (InvalidValueException $e) {
@@ -849,8 +895,22 @@ final class RestController implements SubscriberInterface
      */
     public function transitionBooking(WP_REST_Request $request): WP_REST_Response
     {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
         $bookingId = BookingId::fromInt((int) $request['id']);
         $action    = (string) $request->get_param('action');
+
+        try {
+            $booking = $this->bookings->get($bookingId);
+        } catch (Throwable) {
+            return $this->notFound();
+        }
+        if (!$booking->branchId()->equals($branch->requireId())) {
+            return $this->notFound();
+        }
 
         try {
             match ($action) {
@@ -1073,6 +1133,20 @@ final class RestController implements SubscriberInterface
         return new WP_REST_Response(
             ['code' => 'no_branch', 'message' => __('No branch configured.', 'autowash-manager')],
             409
+        );
+    }
+
+    /**
+     * The record does not exist, or belongs to another branch — reported the same
+     * way in both cases so a caller cannot probe another branch's ids for
+     * existence. Writes addressed by surrogate id are branch-checked before they
+     * mutate; a mismatch lands here.
+     */
+    private function notFound(): WP_REST_Response
+    {
+        return new WP_REST_Response(
+            ['code' => 'not_found', 'message' => __('Not found at this branch.', 'autowash-manager')],
+            404
         );
     }
 
