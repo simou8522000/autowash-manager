@@ -121,8 +121,8 @@ function NewBookingModal({
   const owned = vehicles.filter((v) => v.ownerId === customerId);
 
   async function submit() {
-    if (!customerId || !serviceId || !date.trim() || !time.trim()) {
-      setError("Customer, service, date and time are required.");
+    if (!customerId || !vehicleId || !serviceId || !date.trim() || !time.trim()) {
+      setError("Customer, vehicle, service, date and time are required.");
       return;
     }
     setSaving(true);
@@ -147,9 +147,12 @@ function NewBookingModal({
       <div className="field">
         <label>Vehicle</label>
         <select value={vehicleId} onChange={(e) => setVehicleId(Number(e.target.value))}>
-          <option value={0}>— None —</option>
+          <option value={0}>— Select a vehicle —</option>
           {owned.map((v) => (<option key={v.id} value={v.id}>{v.label} ({v.plate})</option>))}
         </select>
+        {owned.length === 0 && (
+          <div style={{ color: "var(--muted)", fontSize: 12, marginTop: 4 }}>No vehicle registered for this customer — add one on the Vehicles page first.</div>
+        )}
       </div>
       <div className="field">
         <label>Service</label>
@@ -157,8 +160,8 @@ function NewBookingModal({
           {services.map((s) => (<option key={s.id} value={s.id}>{s.name} — {money(s.price)}</option>))}
         </select>
       </div>
-      <div className="field"><label>Date</label><input value={date} onChange={(e) => setDate(e.target.value)} placeholder="20 Aug" /></div>
-      <div className="field"><label>Time</label><input value={time} onChange={(e) => setTime(e.target.value)} placeholder="10:00" /></div>
+      <div className="field"><label>Date</label><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+      <div className="field"><label>Time</label><input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
       {error && <div className="note" style={{ background: "var(--red-bg)", borderColor: "color-mix(in srgb, var(--red) 30%, transparent)" }}>⚠️ {error}</div>}
       <div className="actions">
         <button className="btn ghost" onClick={onClose} disabled={saving}>Cancel</button>

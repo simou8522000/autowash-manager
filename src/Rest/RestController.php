@@ -8,6 +8,7 @@ use AutoWashManager\Application\Booking\BookingService;
 use AutoWashManager\Application\Booking\Command\CancelBooking;
 use AutoWashManager\Application\Booking\Command\CompleteBooking;
 use AutoWashManager\Application\Booking\Command\MarkBookingNoShow;
+use AutoWashManager\Application\Booking\Command\RegisterBooking;
 use AutoWashManager\Application\Booking\Command\StartBooking;
 use AutoWashManager\Application\Customer\Command\CreateCustomer;
 use AutoWashManager\Application\Customer\CustomerService;
@@ -25,7 +26,12 @@ use AutoWashManager\Application\Loyalty\LoyaltyService;
 use AutoWashManager\Application\Payment\Command\RecordPayment;
 use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
+use AutoWashManager\Application\ServiceCatalog\BookingLineAssembler;
+use AutoWashManager\Application\ServiceCatalog\Command\CreateService;
+use AutoWashManager\Application\ServiceCatalog\RequestedService;
 use AutoWashManager\Application\ServiceCatalog\ServiceCatalogService;
+use AutoWashManager\Application\Staff\Command\CreateStaff;
+use AutoWashManager\Application\Staff\StaffService;
 use AutoWashManager\Application\Vehicle\Command\RegisterVehicle;
 use AutoWashManager\Application\Vehicle\VehicleService;
 use AutoWashManager\Core\Hook\SubscriberInterface;
@@ -40,6 +46,7 @@ use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Inventory\InventoryItemId;
 use AutoWashManager\Domain\Loyalty\LoyaltyAccountId;
 use AutoWashManager\Domain\Payment\PaymentMethod;
+use AutoWashManager\Domain\ServiceCatalog\ServiceId;
 use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
@@ -83,6 +90,8 @@ final class RestController implements SubscriberInterface
         private readonly InventoryService $inventory,
         private readonly LoyaltyService $loyalty,
         private readonly CouponService $coupons,
+        private readonly StaffService $staff,
+        private readonly BookingLineAssembler $lineAssembler,
     ) {
     }
 
@@ -103,6 +112,7 @@ final class RestController implements SubscriberInterface
         $this->route('/services', 'listServices', Capabilities::MANAGE_CATALOG);
         $this->route('/payments/summary', 'paymentsSummary', Capabilities::VIEW_REPORTS);
         $this->route('/payments/invoices', 'paymentsInvoices', Capabilities::VIEW_REPORTS);
+        $this->route('/employees', 'listEmployees', Capabilities::MANAGE_BRANCHES);
         $this->route('/inventory', 'listInventory', Capabilities::MANAGE_BRANCHES);
         $this->route('/loyalty/members', 'listLoyaltyMembers', Capabilities::MANAGE_CUSTOMERS);
         $this->route('/coupons', 'listCoupons', Capabilities::MANAGE_CATALOG);
@@ -110,7 +120,10 @@ final class RestController implements SubscriberInterface
         // Writes.
         $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
         $this->route('/vehicles', 'registerVehicle', Capabilities::MANAGE_VEHICLES, 'POST');
+        $this->route('/bookings', 'createBooking', Capabilities::MANAGE_BOOKINGS, 'POST');
         $this->route('/bookings/(?P<id>\d+)/transition', 'transitionBooking', Capabilities::MANAGE_BOOKINGS, 'POST');
+        $this->route('/services', 'createService', Capabilities::MANAGE_CATALOG, 'POST');
+        $this->route('/employees', 'createEmployee', Capabilities::MANAGE_BRANCHES, 'POST');
         $this->route('/payments', 'recordPayment', Capabilities::MANAGE_BOOKINGS, 'POST');
         $this->route('/inventory', 'createInventoryItem', Capabilities::MANAGE_BRANCHES, 'POST');
         $this->route('/inventory/(?P<id>\d+)/adjust', 'adjustInventoryStock', Capabilities::MANAGE_BRANCHES, 'POST');
@@ -316,6 +329,23 @@ final class RestController implements SubscriberInterface
         $out = [];
         foreach ($result->items as $item) {
             $out[] = $this->serializer->inventoryItem($item);
+        }
+
+        return $this->ok($out);
+    }
+
+    public function listEmployees(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $result = $this->staff->list($branch->requireId(), Pagination::firstPage(self::PAGE_SIZE));
+
+        $out = [];
+        foreach ($result->items as $member) {
+            $out[] = $this->serializer->staff($member);
         }
 
         return $this->ok($out);
@@ -623,6 +653,122 @@ final class RestController implements SubscriberInterface
     }
 
     /**
+     * Books a wash: resolves the chosen service into a priced line snapshot, then
+     * registers the booking for the customer's vehicle at the given local time.
+     */
+    public function createBooking(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $customerId = (int) $request->get_param('customerId');
+        $vehicleId  = (int) $request->get_param('vehicleId');
+        $serviceId  = (int) $request->get_param('serviceId');
+
+        if ($customerId <= 0 || $vehicleId <= 0 || $serviceId <= 0) {
+            return $this->badRequest(__('Customer, vehicle and service are required.', 'autowash-manager'));
+        }
+
+        $start = $this->dateTimeParam($request, 'date', 'time', $branch);
+        if (null === $start) {
+            return $this->badRequest(__('A valid date and time are required.', 'autowash-manager'));
+        }
+
+        try {
+            $lines = $this->lineAssembler->assemble(
+                $branch->requireId(),
+                [new RequestedService(ServiceId::fromInt($serviceId))]
+            );
+
+            $id = $this->bookings->register(new RegisterBooking(
+                customerId: CustomerId::fromInt($customerId),
+                vehicleId: VehicleId::fromInt($vehicleId),
+                start: $start,
+                lines: $lines,
+                notes: $this->stringOrNull($request, 'notes'),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    public function createService(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $name = trim((string) $request->get_param('name'));
+        if ('' === $name) {
+            return $this->badRequest(__('A service name is required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->services->create(new CreateService(
+                branchId: $branch->requireId(),
+                name: $name,
+                price: Money::fromDecimalString(
+                    (string) ($request->get_param('price') ?? '0'),
+                    $branch->currency()
+                ),
+                durationMinutes: $this->intOrNull($request, 'durationMinutes') ?? 0,
+                description: $this->stringOrNull($request, 'description'),
+                isPublic: (bool) $request->get_param('onlineBookable'),
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    /**
+     * Adds a person to the branch roster (the Staff aggregate).
+     *
+     * The web app's "role", "commission" and performance figures are not modelled
+     * on Staff yet (see Serializer::staff), so only the name and optional phone are
+     * persisted here; the extra fields are accepted and ignored until Staff grows
+     * to carry them.
+     */
+    public function createEmployee(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $name = trim((string) $request->get_param('name'));
+        if ('' === $name) {
+            return $this->badRequest(__('An employee name is required.', 'autowash-manager'));
+        }
+
+        try {
+            $phoneRaw = $this->stringOrNull($request, 'phone');
+
+            $id = $this->staff->create(new CreateStaff(
+                branchId: $branch->requireId(),
+                fullName: $name,
+                phone: null !== $phoneRaw ? PhoneNumber::fromInput($phoneRaw) : null,
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    /**
      * Drive a booking through its state machine: start | complete | cancel | no_show.
      */
     public function transitionBooking(WP_REST_Request $request): WP_REST_Response
@@ -710,6 +856,32 @@ final class RestController implements SubscriberInterface
         $parsed = DateTimeImmutable::createFromFormat(
             '!Y-m-d',
             $raw,
+            $branch->timezone()->toDateTimeZone()
+        );
+
+        return false === $parsed ? null : $parsed;
+    }
+
+    /**
+     * Combines a `Y-m-d` date param and an `H:i` time param into a single instant
+     * in the branch's timezone, or null when either is absent or malformed.
+     */
+    private function dateTimeParam(
+        WP_REST_Request $request,
+        string $dateKey,
+        string $timeKey,
+        Branch $branch
+    ): ?DateTimeImmutable {
+        $date = $this->stringOrNull($request, $dateKey);
+        $time = $this->stringOrNull($request, $timeKey);
+
+        if (null === $date || null === $time) {
+            return null;
+        }
+
+        $parsed = DateTimeImmutable::createFromFormat(
+            '!Y-m-d H:i',
+            $date . ' ' . $time,
             $branch->timezone()->toDateTimeZone()
         );
 

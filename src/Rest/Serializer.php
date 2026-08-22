@@ -15,6 +15,7 @@ use AutoWashManager\Domain\Payment\Payment;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
 use AutoWashManager\Domain\ServiceCatalog\Service;
+use AutoWashManager\Domain\Staff\Staff;
 use AutoWashManager\Domain\Shared\Currency;
 use AutoWashManager\Domain\Shared\Money;
 use AutoWashManager\Domain\Vehicle\Vehicle;
@@ -164,6 +165,33 @@ final class Serializer
                 $this->methodIcon($payment->method()),
                 $this->methodLabel($payment->method())
             ),
+        ];
+    }
+
+    /**
+     * Maps a Staff member to the web app's Employee shape.
+     *
+     * Staff is deliberately the smallest aggregate in the project — it carries a
+     * name, phone and active flag and nothing else. The web app's role, commission
+     * and performance figures (cars, revenue, average time, rating) are not
+     * modelled yet, so they are reported as neutral defaults, the same convention
+     * the dashboard's rating and coupon revenue already follow.
+     *
+     * @return array{id:int,name:string,role:string,carsToday:int,status:string,carsTotal:int,revenueGenerated:float,avgServiceMinutes:int,commissionPct:int,rating:float}
+     */
+    public function staff(Staff $staff): array
+    {
+        return [
+            'id'                => $staff->requireId()->toInt(),
+            'name'              => $staff->fullName(),
+            'role'              => 'Staff',
+            'carsToday'         => 0,
+            'status'            => $staff->isActive() ? 'working' : 'off',
+            'carsTotal'         => 0,
+            'revenueGenerated'  => 0.0,
+            'avgServiceMinutes' => 0,
+            'commissionPct'     => 0,
+            'rating'            => 0.0,
         ];
     }
 

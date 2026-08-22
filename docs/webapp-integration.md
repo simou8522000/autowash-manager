@@ -25,7 +25,10 @@ Write endpoints (live, reusing the services' command side):
 
 - ✅ `POST /customers` — `{name, phone, email?, notes?}` → `{id}` (201)
 - ✅ `POST /vehicles` — `{customerId, plate, type?, brand?, model?, year?, color?, vin?}` → `{id}` (201)
+- ✅ `POST /bookings` — `{customerId, vehicleId, serviceId, date: "Y-m-d", time: "H:i", notes?}` → `{id}` (201)
 - ✅ `POST /bookings/{id}/transition` — `{action: start|complete|cancel|no_show}` → `{ok:true}`
+- ✅ `POST /services` — `{name, price, durationMinutes, description?, onlineBookable?}` → `{id}` (201)
+- ✅ `POST /employees` — `{name, phone?}` → `{id}` (201)
 - ✅ `POST /payments` — `{amount, method, bookingId?, reference?, notes?}` → `{id}` (201)
 - ✅ `POST /inventory` — `{name, unit, stock?, minimum?}` → `{id}` (201)
 - ✅ `POST /inventory/{id}/adjust` — `{delta}` (signed) → `{ok:true}`
@@ -36,8 +39,17 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /coupons/{id}/redeem` — → `{ok:true}`
 
 Validation failures return `400` (`invalid_input`); domain rule violations
-return `422` (`rule_violation`). Full booking creation (`POST /bookings`, which
-needs line assembly from the catalogue) is the next write to add.
+return `422` (`rule_violation`). `POST /bookings` resolves the chosen service
+into a priced `BookingLine` snapshot via `BookingLineAssembler`, then registers
+the booking (the branch is derived from the customer, and the start time may not
+be in the past). `date` + `time` are read in the branch timezone.
+
+**Employees** map to the `Staff` aggregate — deliberately the smallest in the
+project (name, phone, active flag). The web app's `role`, `commission` and
+performance figures (cars, revenue, average time, rating) are not modelled yet,
+so `GET /employees` reports them as neutral defaults and `POST /employees`
+persists only the name and optional phone; the extra fields are accepted and
+ignored until `Staff` grows to carry them.
 
 **Payments** is now a real DDD domain (`src/Domain/Payment`, aggregate + events
 + mapper + `awm_payments` migration 1.9.0 + `PaymentService`):

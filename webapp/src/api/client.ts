@@ -140,12 +140,17 @@ export const mockClient: ApiClient = {
     const customer = mock.customers.find((c) => c.id === input.customerId);
     const vehicle = mock.vehicles.find((v) => v.id === input.vehicleId);
     const service = mock.services.find((s) => s.id === input.serviceId);
+    // The form sends an ISO date (YYYY-MM-DD); show it the way the list does.
+    const parsed = new Date(`${input.date}T00:00:00`);
+    const date = Number.isNaN(parsed.getTime())
+      ? input.date
+      : parsed.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
     mock.bookings.unshift({
       id,
       customer: customer?.name ?? `Customer #${input.customerId}`,
       vehicle: vehicle?.label ?? `Vehicle #${input.vehicleId}`,
       service: service?.name ?? `Service #${input.serviceId}`,
-      date: input.date,
+      date,
       time: input.time,
       status: "confirmed",
       amount: service?.price ?? 0,
@@ -273,10 +278,16 @@ function restClient(base: string): ApiClient {
     transitionBooking: async (id, action) => {
       await post(`/bookings/${id}/transition`, { action });
     },
-    // No REST endpoint yet — withFallback routes these to the mock client.
-    createBooking: () => Promise.reject(new Error("not implemented")),
-    createService: () => Promise.reject(new Error("not implemented")),
-    createEmployee: () => Promise.reject(new Error("not implemented")),
+    createBooking: (input) => post("/bookings", input),
+    createService: (input) =>
+      post("/services", {
+        name: input.name,
+        price: input.price,
+        durationMinutes: input.durationMinutes,
+        description: (input.features ?? []).join(", "),
+        onlineBookable: input.onlineBookable,
+      }),
+    createEmployee: (input) => post("/employees", input),
     addInventoryItem: (input) => post("/inventory", input),
     adjustInventory: async (id, delta) => {
       await post(`/inventory/${id}/adjust`, { delta });
