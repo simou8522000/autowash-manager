@@ -159,7 +159,11 @@ final class Serializer
             'customer' => $payment->reference()
                 ?? (null !== $bookingId ? 'Booking #' . $bookingId->toInt() : '—'),
             'amount'   => $this->money($payment->amount()),
-            'method'   => sprintf('%s %s', $this->methodIcon($payment->method()), $this->methodLabel($payment->method())),
+            'method'   => sprintf(
+                '%s %s',
+                $this->methodIcon($payment->method()),
+                $this->methodLabel($payment->method())
+            ),
         ];
     }
 
@@ -199,9 +203,13 @@ final class Serializer
     public function coupon(Coupon $coupon, Currency $currency, DateTimeZone $tz): array
     {
         $discount = $coupon->discount();
-        $label    = $discount->isPercentage()
-            ? sprintf('%d%% OFF', $discount->value)
-            : sprintf('%s %s OFF', (string) $currency, Money::fromMinorUnits($discount->value, $currency)->toDecimalString());
+
+        if ($discount->isPercentage()) {
+            $label = sprintf('%d%% OFF', $discount->value);
+        } else {
+            $amount = Money::fromMinorUnits($discount->value, $currency)->toDecimalString();
+            $label  = sprintf('%s %s OFF', (string) $currency, $amount);
+        }
 
         return [
             'code'     => $coupon->code(),

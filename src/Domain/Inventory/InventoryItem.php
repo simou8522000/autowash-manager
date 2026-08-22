@@ -182,7 +182,10 @@ final class InventoryItem implements AggregateRoot
     public function assignId(InventoryItemId $id): void
     {
         if (null !== $this->id) {
-            throw InvalidValueException::because('Inventory item', 'already has an identifier and cannot be reassigned');
+            throw InvalidValueException::because(
+                'Inventory item',
+                'already has an identifier and cannot be reassigned'
+            );
         }
 
         $this->id = $id;

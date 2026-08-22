@@ -116,7 +116,12 @@ final class RestController implements SubscriberInterface
         $this->route('/inventory/(?P<id>\d+)/adjust', 'adjustInventoryStock', Capabilities::MANAGE_BRANCHES, 'POST');
         $this->route('/loyalty/accounts', 'openLoyaltyAccount', Capabilities::MANAGE_CUSTOMERS, 'POST');
         $this->route('/loyalty/accounts/(?P<id>\d+)/earn', 'earnLoyaltyPoints', Capabilities::MANAGE_CUSTOMERS, 'POST');
-        $this->route('/loyalty/accounts/(?P<id>\d+)/redeem', 'redeemLoyaltyPoints', Capabilities::MANAGE_CUSTOMERS, 'POST');
+        $this->route(
+            '/loyalty/accounts/(?P<id>\d+)/redeem',
+            'redeemLoyaltyPoints',
+            Capabilities::MANAGE_CUSTOMERS,
+            'POST'
+        );
         $this->route('/coupons', 'createCoupon', Capabilities::MANAGE_CATALOG, 'POST');
         $this->route('/coupons/(?P<id>\d+)/redeem', 'redeemCoupon', Capabilities::MANAGE_BOOKINGS, 'POST');
     }
@@ -165,10 +170,13 @@ final class RestController implements SubscriberInterface
 
         $out = [];
         foreach ($items as $booking) {
+            $customerId = $booking->customerId()->toInt();
+            $vehicleId  = $booking->vehicleId()->toInt();
+
             $out[] = $this->serializer->booking(
                 $booking,
-                $customerNames[$booking->customerId()->toInt()] ?? $this->fallbackCustomer($booking->customerId()->toInt()),
-                $vehicleLabels[$booking->vehicleId()->toInt()] ?? $this->fallbackVehicle($booking->vehicleId()->toInt()),
+                $customerNames[$customerId] ?? $this->fallbackCustomer($customerId),
+                $vehicleLabels[$vehicleId] ?? $this->fallbackVehicle($vehicleId),
                 $tz
             );
         }

@@ -147,7 +147,10 @@ final class LoyaltyAccount implements AggregateRoot
     public function assignId(LoyaltyAccountId $id): void
     {
         if (null !== $this->id) {
-            throw InvalidValueException::because('Loyalty account', 'already has an identifier and cannot be reassigned');
+            throw InvalidValueException::because(
+                'Loyalty account',
+                'already has an identifier and cannot be reassigned'
+            );
         }
 
         $this->id = $id;
