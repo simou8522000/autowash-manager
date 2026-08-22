@@ -80,11 +80,13 @@ payment records the `coupon_id` it was taken against (migration 1.14.0), and
 `PaymentRepositoryInterface::revenueByCoupon` sums each code's lifetime takings,
 which `GET /coupons` reports per row.
 
-Not yet implemented server-side (dashboard schedule/revenue, employees,
-reports, whatsapp). The frontend REST
-client **falls back to mock data per-endpoint** (`withFallback` in
-`client.ts`), so the whole app keeps working while backend coverage grows —
-live endpoints show real data, the rest show sample data.
+Still mocked server-side: dashboard schedule/revenue, reports, whatsapp,
+loyalty rules. The frontend REST client **falls back to mock data only when an
+endpoint is not implemented yet** (HTTP 404/501) via `withFallback` in
+`client.ts`, so the whole app keeps working while backend coverage grows —
+live endpoints show real data, the still-missing ones show sample data. Every
+other failure (400/403/422/5xx or a network error) is surfaced, never masked
+with fabricated data: a rejected write must not look like a save.
 
 **Derived metrics:** customer **visits / total spent / last visit** are now
 projected in SQL by the reporting layer

@@ -459,7 +459,10 @@ final class RestController implements SubscriberInterface
                 code: $code,
                 discount: $this->discountFrom($request, $branch),
                 startsAt: $this->dateParam($request, 'startsAt', $branch),
-                endsAt: $this->dateParam($request, 'endsAt', $branch),
+                // A date-only end means "valid through the end of that day", so the
+                // exclusive upper bound Coupon::isValidAt() uses is the following
+                // midnight — without the shift the coupon would expire a day early.
+                endsAt: $this->dateParam($request, 'endsAt', $branch)?->modify('+1 day'),
             ));
         } catch (InvalidValueException $e) {
             return $this->badRequest($e->getMessage());

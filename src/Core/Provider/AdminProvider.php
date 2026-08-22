@@ -45,6 +45,7 @@ use AutoWashManager\Admin\WashBay\WashBayController;
 use AutoWashManager\Admin\WashBay\WashBayScreen;
 use AutoWashManager\Application\Booking\BookingService;
 use AutoWashManager\Application\Branch\BranchService;
+use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
 use AutoWashManager\Application\Reports\ReportService;
@@ -333,7 +334,8 @@ final class AdminProvider extends AbstractServiceProvider
         $container->singleton(
             AppScreen::class,
             static fn (Container $c): AppScreen => new AppScreen(
-                $c->get(Plugin::class)
+                $c->get(Plugin::class),
+                $c->get(BranchRepositoryInterface::class)
             )
         );
 

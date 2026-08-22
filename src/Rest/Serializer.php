@@ -276,14 +276,20 @@ final class Serializer
         $starts = $coupon->startsAt();
         $ends   = $coupon->endsAt();
 
-        if (null !== $starts && null !== $ends) {
-            return sprintf('%s → %s', $starts->setTimezone($tz)->format('d M'), $ends->setTimezone($tz)->format('d M'));
+        // endsAt is stored as the exclusive upper bound (the midnight after the
+        // last valid day), so the inclusive end shown to the operator is the day
+        // before it.
+        $startLabel = null !== $starts ? $starts->setTimezone($tz)->format('d M') : null;
+        $endLabel   = null !== $ends ? $ends->setTimezone($tz)->modify('-1 day')->format('d M') : null;
+
+        if (null !== $startLabel && null !== $endLabel) {
+            return sprintf('%s → %s', $startLabel, $endLabel);
         }
-        if (null !== $ends) {
-            return sprintf('Until %s', $ends->setTimezone($tz)->format('d M'));
+        if (null !== $endLabel) {
+            return sprintf('Until %s', $endLabel);
         }
-        if (null !== $starts) {
-            return sprintf('From %s', $starts->setTimezone($tz)->format('d M'));
+        if (null !== $startLabel) {
+            return sprintf('From %s', $startLabel);
         }
 
         return 'No expiry';

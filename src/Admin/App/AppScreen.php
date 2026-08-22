@@ -6,6 +6,7 @@ namespace AutoWashManager\Admin\App;
 
 use AutoWashManager\Core\Plugin;
 use AutoWashManager\Core\Security\Capabilities;
+use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
 
 /**
  * Mounts the SparkleWash React app (webapp/) inside wp-admin.
@@ -28,6 +29,7 @@ final class AppScreen
 
     public function __construct(
         private readonly Plugin $plugin,
+        private readonly BranchRepositoryInterface $branches,
     ) {
     }
 
@@ -93,7 +95,20 @@ final class AppScreen
         wp_localize_script(self::HANDLE, 'awmApp', [
             'restBase' => esc_url_raw(rest_url('autowash/v1')),
             'nonce'    => wp_create_nonce('wp_rest'),
+            'currency' => $this->defaultCurrencyCode(),
         ]);
+    }
+
+    /**
+     * The default branch's ISO currency code, so the app formats money in the
+     * branch's actual currency rather than a hard-coded one. Falls back to an
+     * empty string when no branch exists yet; the app then uses its own default.
+     */
+    private function defaultCurrencyCode(): string
+    {
+        $branch = $this->branches->findDefault();
+
+        return null === $branch ? '' : $branch->currency()->code;
     }
 
     /**

@@ -49,13 +49,18 @@ function CreateCouponModal({ onClose, onSaved }: { onClose: () => void; onSaved:
   const [code, setCode] = useState("");
   const [discountType, setDiscountType] = useState<DiscountType>("percent");
   const [value, setValue] = useState("");
-  const [validity, setValidity] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function submit() {
     if (!code.trim() || !value.trim()) {
       setError("Code and value are required.");
+      return;
+    }
+    if (startsAt && endsAt && endsAt < startsAt) {
+      setError("The end date must not be before the start date.");
       return;
     }
     setSaving(true);
@@ -65,7 +70,8 @@ function CreateCouponModal({ onClose, onSaved }: { onClose: () => void; onSaved:
         code: code.trim().toUpperCase(),
         discountType,
         value: Number(value),
-        validity: validity.trim() || undefined,
+        startsAt: startsAt || undefined,
+        endsAt: endsAt || undefined,
       });
       onSaved();
     } catch (e) {
@@ -88,7 +94,8 @@ function CreateCouponModal({ onClose, onSaved }: { onClose: () => void; onSaved:
         <label>{discountType === "percent" ? "Percentage off" : "Amount off (€)"}</label>
         <input value={value} onChange={(e) => setValue(e.target.value)} placeholder={discountType === "percent" ? "20" : "10"} inputMode="numeric" />
       </div>
-      <div className="field"><label>Validity (optional)</label><input value={validity} onChange={(e) => setValidity(e.target.value)} placeholder="20 Aug → 31 Aug" /></div>
+      <div className="field"><label>Starts (optional)</label><input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></div>
+      <div className="field"><label>Ends (optional)</label><input type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} /></div>
       {error && <div className="note" style={{ background: "var(--red-bg)", borderColor: "color-mix(in srgb, var(--red) 30%, transparent)" }}>⚠️ {error}</div>}
       <div className="actions">
         <button className="btn ghost" onClick={onClose} disabled={saving}>Cancel</button>

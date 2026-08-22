@@ -198,7 +198,8 @@ export interface NewCouponInput {
   code: string;
   discountType: DiscountType;
   value: number;
-  validity?: string;
+  startsAt?: string; // YYYY-MM-DD
+  endsAt?: string; // YYYY-MM-DD (inclusive — valid through the end of this day)
 }
 
 export interface NewBookingInput {
@@ -211,8 +212,37 @@ export interface NewBookingInput {
 
 export type BookingAction = "start" | "complete" | "cancel" | "no_show";
 
-export const CURRENCY = "€";
+/**
+ * The ISO currency code the amounts are in. When the app is embedded in
+ * wp-admin, the AppScreen localizes the branch's real currency onto `awmApp`;
+ * standalone (mock) mode falls back to EUR, matching the sample data. Read once
+ * at module load — a single build serves one branch at a time.
+ */
+const CURRENCY_CODE =
+  (globalThis as { awmApp?: { currency?: string } }).awmApp?.currency ?? "EUR";
 
+function makeFormatter(code: string): Intl.NumberFormat {
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+  } catch {
+    // An unrecognised code would throw; fall back rather than crash the app.
+    return new Intl.NumberFormat(undefined, {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    });
+  }
+}
+
+const currencyFormatter = makeFormatter(CURRENCY_CODE);
+
+/** Formats a major-unit amount in the branch's currency (e.g. €35, $1,240). */
 export function money(amount: number): string {
-  return `${CURRENCY}${amount.toLocaleString()}`;
+  return currencyFormatter.format(amount);
 }

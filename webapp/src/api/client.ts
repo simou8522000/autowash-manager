@@ -81,6 +81,20 @@ const ACTION_STATUS: Record<BookingAction, Booking["status"]> = {
 const delay = <T,>(value: T, ms = 180): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms));
 
+/** Renders a coupon's start/end dates (YYYY-MM-DD) as a short display label. */
+function couponValidityLabel(startsAt?: string, endsAt?: string): string {
+  const fmt = (iso: string) => {
+    const d = new Date(`${iso}T00:00:00`);
+    return Number.isNaN(d.getTime())
+      ? iso
+      : d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+  };
+  if (startsAt && endsAt) return `${fmt(startsAt)} → ${fmt(endsAt)}`;
+  if (endsAt) return `Until ${fmt(endsAt)}`;
+  if (startsAt) return `From ${fmt(startsAt)}`;
+  return "No expiry";
+}
+
 /** Mock implementation — runs the app with no backend. */
 export const mockClient: ApiClient = {
   getDashboardSummary: () => delay(mock.dashboardSummary),
@@ -207,7 +221,7 @@ export const mockClient: ApiClient = {
     mock.coupons.unshift({
       code: input.code,
       discount,
-      validity: input.validity?.trim() || "No expiry",
+      validity: couponValidityLabel(input.startsAt, input.endsAt),
       uses: 0,
       revenue: 0,
     });
@@ -230,6 +244,27 @@ export const mockClient: ApiClient = {
 };
 
 /**
+ * A failed REST call, carrying the HTTP status so `withFallback` can tell an
+ * unimplemented endpoint (404/501 — fall back to mock) apart from a genuine
+ * failure (400/403/422/5xx — must surface, never be masked with fake data).
+ * A status of 0 marks a network/transport failure, which also surfaces.
+ */
+class ApiError extends Error {
+  constructor(
+    public readonly status: number,
+    path: string,
+  ) {
+    super(`API ${status} on ${path}`);
+    this.name = "ApiError";
+  }
+}
+
+/** Whether an endpoint is simply not implemented server-side yet. */
+function isNotImplemented(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 404 || err.status === 501);
+}
+
+/**
  * REST implementation against the AutoWash Manager WordPress plugin.
  * Enabled by setting VITE_API_MODE=rest; endpoints live under
  * `/wp-json/autowash/v1/*` and are added on the plugin side.
@@ -239,18 +274,28 @@ function restClient(base: string): ApiClient {
   if (embed?.nonce) headers["X-WP-Nonce"] = embed.nonce;
 
   const get = async <T,>(path: string): Promise<T> => {
-    const res = await fetch(`${base}${path}`, { headers, credentials: "include" });
-    if (!res.ok) throw new Error(`API ${res.status} on ${path}`);
+    let res: Response;
+    try {
+      res = await fetch(`${base}${path}`, { headers, credentials: "include" });
+    } catch {
+      throw new ApiError(0, path); // network/transport failure
+    }
+    if (!res.ok) throw new ApiError(res.status, path);
     return (await res.json()) as T;
   };
   const post = async <T,>(path: string, body: unknown): Promise<T> => {
-    const res = await fetch(`${base}${path}`, {
-      method: "POST",
-      headers,
-      credentials: "include",
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) throw new Error(`API ${res.status} on ${path}`);
+    let res: Response;
+    try {
+      res = await fetch(`${base}${path}`, {
+        method: "POST",
+        headers,
+        credentials: "include",
+        body: JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError(0, path); // network/transport failure
+    }
+    if (!res.ok) throw new ApiError(res.status, path);
     return (await res.json()) as T;
   };
   return {
@@ -297,6 +342,8 @@ function restClient(base: string): ApiClient {
         code: input.code,
         discountType: input.discountType === "percent" ? "percentage" : "fixed",
         discountValue: input.value,
+        startsAt: input.startsAt,
+        endsAt: input.endsAt,
       });
       return { code: input.code };
     },
@@ -306,17 +353,22 @@ function restClient(base: string): ApiClient {
     redeemLoyaltyPoints: async (memberId, points) => {
       await post(`/loyalty/accounts/${memberId}/redeem`, { points });
     },
-    // No REST endpoint yet — withFallback routes this to the mock client.
-    createWhatsAppTemplate: () => Promise.reject(new Error("not implemented")),
+    // No REST endpoint yet — the 501 routes this to the mock via withFallback.
+    createWhatsAppTemplate: () => Promise.reject(new ApiError(501, "/whatsapp/templates")),
   };
 }
 
 /**
- * Wraps a client so that any method which rejects (endpoint not implemented
- * yet, network error, 4xx/5xx) transparently falls back to the mock. This is
- * what lets the REST backend grow incrementally: pages backed by a live
- * endpoint show real data, the rest keep working on sample data — with no
- * page-level branching.
+ * Wraps a client so that a method whose endpoint is not implemented server-side
+ * yet (HTTP 404/501) transparently falls back to the mock — that is what lets
+ * the REST backend grow incrementally, with the still-mocked endpoints
+ * (dashboard schedule/revenue, reports, whatsapp, loyalty rules) returning
+ * sample data with no page-level branching.
+ *
+ * EVERY OTHER FAILURE SURFACES. A 400/403/422/5xx or a network error is a real
+ * failure and is re-thrown, never masked with fabricated mock data — a rejected
+ * write must not look like a save, and a forbidden read must not render made-up
+ * figures as if they were real.
  */
 function withFallback(primary: ApiClient, fallback: ApiClient): ApiClient {
   const proxy = {} as ApiClient;
@@ -324,8 +376,11 @@ function withFallback(primary: ApiClient, fallback: ApiClient): ApiClient {
     (proxy[key] as unknown) = async (...args: unknown[]) => {
       try {
         return await (primary[key] as (...a: unknown[]) => Promise<unknown>)(...args);
-      } catch {
-        return (fallback[key] as (...a: unknown[]) => Promise<unknown>)(...args);
+      } catch (err) {
+        if (isNotImplemented(err)) {
+          return (fallback[key] as (...a: unknown[]) => Promise<unknown>)(...args);
+        }
+        throw err;
       }
     };
   });
@@ -338,7 +393,7 @@ function withFallback(primary: ApiClient, fallback: ApiClient): ApiClient {
  * data automatically, so a single build serves both the standalone demo (mock)
  * and the embedded plugin (REST).
  */
-const embed = (globalThis as { awmApp?: { restBase?: string; nonce?: string } }).awmApp;
+const embed = (globalThis as { awmApp?: { restBase?: string; nonce?: string; currency?: string } }).awmApp;
 
 const mode = embed?.restBase ? "rest" : import.meta.env.VITE_API_MODE ?? "mock";
 const base = embed?.restBase
