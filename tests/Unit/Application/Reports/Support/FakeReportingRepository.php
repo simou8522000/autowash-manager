@@ -90,6 +90,15 @@ final class FakeReportingRepository implements ReportingRepositoryInterface
         return [];
     }
 
+    public int $returningRate = 42;
+
+    public function returningCustomerRate(BranchId $branchId): int
+    {
+        $this->lastBranchId = $branchId;
+
+        return $this->returningRate;
+    }
+
     private function record(BranchId $branchId, DateRange $range, Currency $currency): void
     {
         $this->lastBranchId = $branchId;

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AutoWashManager\Domain\Customer;
 
 use AutoWashManager\Domain\Branch\BranchId;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\PaginatedResult;
 use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
@@ -95,4 +96,13 @@ interface CustomerRepositoryInterface
     public function countAll(BranchId $branchId): int;
 
     public function countActive(BranchId $branchId): int;
+
+    /**
+     * How many customers were first registered at the branch within the range.
+     *
+     * The range is half-open (`>= start AND < end`) and its bounds are UTC, the
+     * same convention every other range query in the project uses. This powers the
+     * dashboard's "new customers" figure.
+     */
+    public function countCreatedBetween(BranchId $branchId, DateRange $range): int;
 }

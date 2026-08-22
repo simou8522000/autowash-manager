@@ -285,6 +285,42 @@ final class WpdbReportingRepository extends AbstractRepository implements Report
         return $stats;
     }
 
+    public function returningCustomerRate(BranchId $branchId): int
+    {
+        // One pass over the branch's completed bookings, grouped per customer, then
+        // aggregated: `served` is how many distinct customers have ever completed a
+        // wash, `returning` how many did so more than once. COUNT / SUM(CASE ...)
+        // over a derived table is shared by MySQL and SQLite, so the integration
+        // suite exercises the real SQL.
+        [$where, $params] = $this->scopedWhere(
+            ['`status` = %s'],
+            [BookingStatus::Completed->value],
+            $branchId
+        );
+
+        // `returners` rather than `returning`: RETURNING is a reserved keyword in
+        // both SQLite and MySQL 8, and using it as a column alias mis-parses.
+        $sql = sprintf(
+            'SELECT COUNT(*) AS served, '
+            . 'COALESCE(SUM(CASE WHEN visits > 1 THEN 1 ELSE 0 END), 0) AS returners FROM ('
+            . 'SELECT `customer_id`, COUNT(*) AS visits FROM %s WHERE %s GROUP BY `customer_id`'
+            . ') t',
+            $this->quotedTable(),
+            $where
+        );
+
+        /** @var array<string, mixed>|null $row */
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- argument is already prepared by prepare().
+        $row = $this->wpdb->get_row($this->prepare($sql, $params), ARRAY_A);
+
+        $served = (int) ($row['served'] ?? 0);
+        if (0 === $served) {
+            return 0;
+        }
+
+        return (int) round((int) ($row['returners'] ?? 0) / $served * 100);
+    }
+
     // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------

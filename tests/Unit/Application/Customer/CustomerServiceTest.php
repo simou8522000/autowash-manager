@@ -16,6 +16,7 @@ use AutoWashManager\Domain\Branch\Branch;
 use AutoWashManager\Domain\Branch\BranchId;
 use AutoWashManager\Domain\Branch\Exception\BranchNotFoundException;
 use AutoWashManager\Domain\Branch\Slug;
+use AutoWashManager\Domain\Customer\Customer;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\CustomerType;
 use AutoWashManager\Domain\Customer\Event\CustomerActivated;
@@ -27,6 +28,7 @@ use AutoWashManager\Domain\Customer\Name\BusinessName;
 use AutoWashManager\Domain\Customer\Name\CustomerName;
 use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Shared\Currency;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
 use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
@@ -34,6 +36,8 @@ use AutoWashManager\Domain\Shared\Timezone;
 use AutoWashManager\Tests\Unit\Application\Booking\Support\FakeBranchRepository;
 use AutoWashManager\Tests\Unit\Application\Booking\Support\FakeTransaction;
 use AutoWashManager\Tests\Unit\Application\Customer\Support\FakeCustomerRepository;
+use DateTimeImmutable;
+use DateTimeZone;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -565,6 +569,31 @@ final class CustomerServiceTest extends TestCase
 
         $this->assertCount(1, $found->items);
         $this->assertSame('Sara Ahmed', $found->items[0]->name()->displayName());
+    }
+
+    public function testNewCustomerCountDelegatesToTheBranchScopedRangeCount(): void
+    {
+        // Two registered inside August, one before it.
+        $this->customers->save($this->customerCreatedAt('0500000001', '2026-08-05 10:00:00'));
+        $this->customers->save($this->customerCreatedAt('0500000002', '2026-08-25 16:00:00'));
+        $this->customers->save($this->customerCreatedAt('0500000003', '2026-07-30 09:00:00'));
+
+        $august = DateRange::between(
+            new DateTimeImmutable('2026-08-01 00:00:00', new DateTimeZone('UTC')),
+            new DateTimeImmutable('2026-09-01 00:00:00', new DateTimeZone('UTC'))
+        );
+
+        $this->assertSame(2, $this->service->newCustomerCount(BranchId::fromInt(self::BRANCH), $august));
+    }
+
+    private function customerCreatedAt(string $phone, string $createdAtUtc): Customer
+    {
+        return Customer::create(
+            BranchId::fromInt(self::BRANCH),
+            PersonName::of('New', 'Customer'),
+            PhoneNumber::fromInput($phone, '966'),
+            now: new DateTimeImmutable($createdAtUtc, new DateTimeZone('UTC')),
+        );
     }
 
     public function testSearchMatchesOnPhone(): void

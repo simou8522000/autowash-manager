@@ -158,6 +158,16 @@ final class ReportService
         );
     }
 
+    /**
+     * The share of the branch's customers who are repeat customers, as a whole
+     * percentage (0..100). A lifetime health metric, not range-scoped — see the
+     * repository method for why.
+     */
+    public function returningCustomerRate(Branch $branch): int
+    {
+        return $this->reports->returningCustomerRate($branch->requireId());
+    }
+
     // -----------------------------------------------------------------------
     // Timezone boundary
     // -----------------------------------------------------------------------

@@ -158,10 +158,14 @@ final class RestController implements SubscriberInterface
             'carsToday'       => $summary->completedTodayCount,
             'bookingsToday'   => $summary->todayTotal,
             'pendingBookings' => $summary->scheduledCount,
-            'newCustomers'    => 0,
+            'newCustomers'    => $this->customers->newCustomerCount(
+                $branch->requireId(),
+                $this->todayRange($branch)
+            ),
+            // No ratings/reviews model exists yet, so this stays 0 until one does.
             'averageRating'   => 0,
             'averageTicket'   => $this->serializer->money($revenue->averageValue),
-            'returningRate'   => 0,
+            'returningRate'   => $this->reports->returningCustomerRate($branch),
         ]);
     }
 

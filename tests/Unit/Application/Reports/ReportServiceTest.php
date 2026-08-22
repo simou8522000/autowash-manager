@@ -182,6 +182,16 @@ final class ReportServiceTest extends TestCase
         $this->assertSame($range, $this->reports->lastRange);
     }
 
+    public function testReturningCustomerRateIsScopedToTheBranchAndPassedThrough(): void
+    {
+        $this->reports->returningRate = 73;
+
+        $rate = $this->service->returningCustomerRate($this->riyadhBranch());
+
+        $this->assertSame(73, $rate);
+        $this->assertNotNull($this->reports->lastBranchId);
+    }
+
     // ---------------------------------------------------------------------
     // Helpers
     // ---------------------------------------------------------------------

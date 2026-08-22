@@ -86,9 +86,14 @@ live endpoints show real data, the rest show sample data.
 **Derived metrics:** customer **visits / total spent / last visit** are now
 projected in SQL by the reporting layer
 (`ReportingRepositoryInterface::customerLifetimeStats` →
-`CustomerLifetimeStats`) and returned live on `GET /customers`. Still pending a
-projection: dashboard **rating** (needs a reviews domain) and
-**returning-rate / new-customers**, emitted as `0` for now.
+`CustomerLifetimeStats`) and returned live on `GET /customers`. The dashboard's
+**new-customers** figure (`CustomerRepositoryInterface::countCreatedBetween`,
+customers registered in the branch-local day) and **returning-rate**
+(`ReportingRepositoryInterface::returningCustomerRate`, the lifetime share of
+customers with more than one completed wash) are now projected live too. Still
+emitted as `0`, each pending its own feature: dashboard **rating** (needs a
+reviews/ratings domain) and coupon **revenue** (needs payment→coupon
+attribution).
 
 ## Endpoints
 

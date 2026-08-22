@@ -15,6 +15,7 @@ use AutoWashManager\Domain\Customer\CustomerRepositoryInterface;
 use AutoWashManager\Domain\Customer\CustomerStatus;
 use AutoWashManager\Domain\Customer\Exception\CustomerNotFoundException;
 use AutoWashManager\Domain\Customer\Exception\CustomerPersistenceException;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\PaginatedResult;
 use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
@@ -40,7 +41,8 @@ use wpdb;
  */
 final class WpdbCustomerRepository extends AbstractRepository implements CustomerRepositoryInterface
 {
-    private const ORDER_BY = '`display_name` ASC, `id` ASC';
+    private const ORDER_BY        = '`display_name` ASC, `id` ASC';
+    private const DATETIME_FORMAT = 'Y-m-d H:i:s';
 
     public function __construct(
         wpdb $wpdb,
@@ -230,6 +232,21 @@ final class WpdbCustomerRepository extends AbstractRepository implements Custome
     public function countActive(BranchId $branchId): int
     {
         [$where, $params] = $this->scopedWhere(['`status` = %s'], [CustomerStatus::Active->value], $branchId);
+
+        return $this->countWhere($where, $params);
+    }
+
+    public function countCreatedBetween(BranchId $branchId, DateRange $range): int
+    {
+        // `created_at` is stored as a `Y-m-d H:i:s` UTC string, so the bounds are
+        // formatted the same way and compared lexicographically — the string
+        // comparison is also a chronological one, the technique the range queries
+        // in the booking and reporting repositories use.
+        [$where, $params] = $this->scopedWhere(
+            ['`created_at` >= %s', '`created_at` < %s'],
+            [$range->start->format(self::DATETIME_FORMAT), $range->end->format(self::DATETIME_FORMAT)],
+            $branchId
+        );
 
         return $this->countWhere($where, $params);
     }
