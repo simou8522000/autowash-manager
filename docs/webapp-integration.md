@@ -37,6 +37,7 @@ Write endpoints (live, reusing the services' command side):
 - ✅ `POST /loyalty/accounts/{id}/redeem` — `{points}` → `{ok:true}`
 - ✅ `POST /coupons` — `{code, discountType, discountValue, startsAt?, endsAt?}` → `{id}` (201)
 - ✅ `POST /coupons/{id}/redeem` — → `{ok:true}`
+- ✅ `POST /reviews` — `{customerId, rating (1..5), bookingId?, comment?}` → `{id}` (201)
 
 Validation failures return `400` (`invalid_input`); domain rule violations
 return `422` (`rule_violation`). `POST /bookings` resolves the chosen service
@@ -90,10 +91,18 @@ projected in SQL by the reporting layer
 **new-customers** figure (`CustomerRepositoryInterface::countCreatedBetween`,
 customers registered in the branch-local day) and **returning-rate**
 (`ReportingRepositoryInterface::returningCustomerRate`, the lifetime share of
-customers with more than one completed wash) are now projected live too. Still
-emitted as `0`, each pending its own feature: dashboard **rating** (needs a
-reviews/ratings domain) and coupon **revenue** (needs payment→coupon
-attribution).
+customers with more than one completed wash) are now projected live too. The
+dashboard **average rating** is now live as well, from the Review domain
+(`ReviewRepositoryInterface::branchAverageRating`, the mean of a branch's star
+ratings). Only coupon **revenue** is still emitted as `0`, pending payment→coupon
+attribution.
+
+**Reviews** is a real DDD domain (`src/Domain/Review`, Review aggregate +
+Rating value object + `awm_reviews` migration 1.13.0 + `ReviewService`): a
+customer's 1..5 star rating with an optional comment and optional link to the
+booking it followed. A review is immutable once submitted (ADR-018). The 1..5
+rule lives in the Rating value object; the branch-active and
+customer-belongs-to-branch rules live in the service.
 
 ## Endpoints
 
@@ -121,6 +130,7 @@ the same capabilities the matching admin screen already checks.
 | GET | `/loyalty/members` | `LoyaltyMember[]` | `manage_customers` |
 | GET | `/loyalty/rules` | `LoyaltyRules` | `manage_settings` |
 | GET | `/coupons` | `Coupon[]` | `manage_catalog` |
+| GET | `/reviews` | `Review[]` | `view_reports` |
 
 > Payments, Inventory, Loyalty, Coupons and WhatsApp are new domains (not yet in
 > the v1.0.0 plugin). They can be added as new bounded contexts following the

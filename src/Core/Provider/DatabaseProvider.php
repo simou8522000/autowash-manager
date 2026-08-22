@@ -26,6 +26,7 @@ use AutoWashManager\Database\Migration\Version\CreateCouponTable;
 use AutoWashManager\Database\Migration\Version\CreateInventoryTable;
 use AutoWashManager\Database\Migration\Version\CreateLoyaltyTable;
 use AutoWashManager\Database\Migration\Version\CreatePaymentTable;
+use AutoWashManager\Database\Migration\Version\CreateReviewTable;
 use AutoWashManager\Database\Migration\Version\CreateWashBayTable;
 use AutoWashManager\Database\Seed\DefaultBranchSeeder;
 use AutoWashManager\Database\Transaction\TransactionManager;
@@ -65,6 +66,7 @@ final class DatabaseProvider extends AbstractServiceProvider
                     new CreateInventoryTable($wpdb),
                     new CreateLoyaltyTable($wpdb),
                     new CreateCouponTable($wpdb),
+                    new CreateReviewTable($wpdb),
                 ]);
             }
         );

@@ -13,6 +13,7 @@ use AutoWashManager\Application\Inventory\InventoryService;
 use AutoWashManager\Application\Loyalty\LoyaltyService;
 use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
+use AutoWashManager\Application\Review\ReviewService;
 use AutoWashManager\Application\ServiceCatalog\BookingLineAssembler;
 use AutoWashManager\Application\ServiceCatalog\ServiceCatalogService;
 use AutoWashManager\Application\Staff\StaffService;
@@ -61,6 +62,7 @@ final class RestProvider extends AbstractServiceProvider
                 $c->get(LoyaltyService::class),
                 $c->get(CouponService::class),
                 $c->get(StaffService::class),
+                $c->get(ReviewService::class),
                 $c->get(BookingLineAssembler::class)
             )
         );

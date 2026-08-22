@@ -20,6 +20,7 @@ use AutoWashManager\Core\Provider\LoyaltyProvider;
 use AutoWashManager\Core\Provider\PaymentProvider;
 use AutoWashManager\Core\Provider\ReportingProvider;
 use AutoWashManager\Core\Provider\RestProvider;
+use AutoWashManager\Core\Provider\ReviewProvider;
 use AutoWashManager\Core\Provider\ServiceCatalogProvider;
 use AutoWashManager\Core\Provider\ServiceProviderInterface;
 use AutoWashManager\Core\Provider\StaffProvider;
@@ -66,6 +67,7 @@ final class Plugin
         InventoryProvider::class,
         LoyaltyProvider::class,
         CouponProvider::class,
+        ReviewProvider::class,
         ReportingProvider::class,
         DashboardProvider::class,
         RestProvider::class,

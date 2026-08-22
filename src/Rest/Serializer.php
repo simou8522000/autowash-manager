@@ -14,6 +14,7 @@ use AutoWashManager\Domain\Loyalty\LoyaltyAccount;
 use AutoWashManager\Domain\Payment\Payment;
 use AutoWashManager\Domain\Payment\PaymentMethod;
 use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
+use AutoWashManager\Domain\Review\Review;
 use AutoWashManager\Domain\ServiceCatalog\Service;
 use AutoWashManager\Domain\Staff\Staff;
 use AutoWashManager\Domain\Shared\Currency;
@@ -245,6 +246,20 @@ final class Serializer
             'validity' => $this->couponValidity($coupon, $tz),
             'uses'     => $coupon->timesUsed(),
             'revenue'  => 0.0,
+        ];
+    }
+
+    /**
+     * @return array{id:int,customer:string,rating:int,comment:string,date:string}
+     */
+    public function review(Review $review, string $customerName, DateTimeZone $tz): array
+    {
+        return [
+            'id'       => $review->requireId()->toInt(),
+            'customer' => $customerName,
+            'rating'   => $review->rating()->value,
+            'comment'  => $review->comment() ?? '',
+            'date'     => $review->createdAt()->setTimezone($tz)->format('d M Y'),
         ];
     }
 

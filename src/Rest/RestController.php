@@ -26,6 +26,8 @@ use AutoWashManager\Application\Loyalty\LoyaltyService;
 use AutoWashManager\Application\Payment\Command\RecordPayment;
 use AutoWashManager\Application\Payment\PaymentService;
 use AutoWashManager\Application\Reports\ReportService;
+use AutoWashManager\Application\Review\Command\SubmitReview;
+use AutoWashManager\Application\Review\ReviewService;
 use AutoWashManager\Application\ServiceCatalog\BookingLineAssembler;
 use AutoWashManager\Application\ServiceCatalog\Command\CreateService;
 use AutoWashManager\Application\ServiceCatalog\RequestedService;
@@ -46,6 +48,7 @@ use AutoWashManager\Domain\Customer\Name\PersonName;
 use AutoWashManager\Domain\Inventory\InventoryItemId;
 use AutoWashManager\Domain\Loyalty\LoyaltyAccountId;
 use AutoWashManager\Domain\Payment\PaymentMethod;
+use AutoWashManager\Domain\Review\Rating;
 use AutoWashManager\Domain\ServiceCatalog\ServiceId;
 use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
@@ -91,6 +94,7 @@ final class RestController implements SubscriberInterface
         private readonly LoyaltyService $loyalty,
         private readonly CouponService $coupons,
         private readonly StaffService $staff,
+        private readonly ReviewService $reviews,
         private readonly BookingLineAssembler $lineAssembler,
     ) {
     }
@@ -116,6 +120,7 @@ final class RestController implements SubscriberInterface
         $this->route('/inventory', 'listInventory', Capabilities::MANAGE_BRANCHES);
         $this->route('/loyalty/members', 'listLoyaltyMembers', Capabilities::MANAGE_CUSTOMERS);
         $this->route('/coupons', 'listCoupons', Capabilities::MANAGE_CATALOG);
+        $this->route('/reviews', 'listReviews', Capabilities::VIEW_REPORTS);
 
         // Writes.
         $this->route('/customers', 'createCustomer', Capabilities::MANAGE_CUSTOMERS, 'POST');
@@ -137,6 +142,7 @@ final class RestController implements SubscriberInterface
         );
         $this->route('/coupons', 'createCoupon', Capabilities::MANAGE_CATALOG, 'POST');
         $this->route('/coupons/(?P<id>\d+)/redeem', 'redeemCoupon', Capabilities::MANAGE_BOOKINGS, 'POST');
+        $this->route('/reviews', 'submitReview', Capabilities::MANAGE_CUSTOMERS, 'POST');
     }
 
     // -----------------------------------------------------------------------
@@ -162,8 +168,7 @@ final class RestController implements SubscriberInterface
                 $branch->requireId(),
                 $this->todayRange($branch)
             ),
-            // No ratings/reviews model exists yet, so this stays 0 until one does.
-            'averageRating'   => 0,
+            'averageRating'   => $this->reviews->averageRating($branch),
             'averageTicket'   => $this->serializer->money($revenue->averageValue),
             'returningRate'   => $this->reports->returningCustomerRate($branch),
         ]);
@@ -397,6 +402,24 @@ final class RestController implements SubscriberInterface
         $out = [];
         foreach ($result->items as $coupon) {
             $out[] = $this->serializer->coupon($coupon, $currency, $tz);
+        }
+
+        return $this->ok($out);
+    }
+
+    public function listReviews(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $result = $this->reviews->list($branch->requireId(), Pagination::firstPage(self::PAGE_SIZE));
+        $tz     = $branch->timezone()->toDateTimeZone();
+
+        $out = [];
+        foreach ($result->items as $review) {
+            $out[] = $this->serializer->review($review, $this->customerName($review->customerId()->toInt()), $tz);
         }
 
         return $this->ok($out);
@@ -762,6 +785,37 @@ final class RestController implements SubscriberInterface
                 branchId: $branch->requireId(),
                 fullName: $name,
                 phone: null !== $phoneRaw ? PhoneNumber::fromInput($phoneRaw) : null,
+            ));
+        } catch (InvalidValueException $e) {
+            return $this->badRequest($e->getMessage());
+        } catch (Throwable $e) {
+            return $this->unprocessable($e->getMessage());
+        }
+
+        return new WP_REST_Response(['id' => $id->toInt()], 201);
+    }
+
+    public function submitReview(WP_REST_Request $request): WP_REST_Response
+    {
+        $branch = $this->requireBranch($request);
+        if (!$branch instanceof Branch) {
+            return $this->noBranch();
+        }
+
+        $customerId = (int) $request->get_param('customerId');
+        $ratingRaw  = $this->intOrNull($request, 'rating');
+
+        if ($customerId <= 0 || null === $ratingRaw) {
+            return $this->badRequest(__('A customer and a rating are required.', 'autowash-manager'));
+        }
+
+        try {
+            $id = $this->reviews->submit(new SubmitReview(
+                branchId: $branch->requireId(),
+                customerId: CustomerId::fromInt($customerId),
+                rating: Rating::of($ratingRaw),
+                bookingId: BookingId::fromNullable($this->intOrNull($request, 'bookingId')),
+                comment: $this->stringOrNull($request, 'comment'),
             ));
         } catch (InvalidValueException $e) {
             return $this->badRequest($e->getMessage());

@@ -33,6 +33,7 @@ final class Tables
     public const INVENTORY     = 'inventory';
     public const LOYALTY       = 'loyalty_accounts';
     public const COUPONS       = 'coupons';
+    public const REVIEWS       = 'reviews';
     public const LOGS          = 'logs';
     public const EVENT_LOG     = 'event_log';
 
@@ -123,6 +124,11 @@ final class Tables
         return self::name(self::COUPONS);
     }
 
+    public static function reviews(): string
+    {
+        return self::name(self::REVIEWS);
+    }
+
     /**
      * Every table the plugin owns, child-first.
      *
@@ -148,6 +154,7 @@ final class Tables
     public static function all(): array
     {
         return [
+            self::name(self::REVIEWS),
             self::name(self::PAYMENTS),
             self::name(self::COUPONS),
             self::name(self::LOYALTY),
