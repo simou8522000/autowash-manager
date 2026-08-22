@@ -31,6 +31,22 @@ The repository is **not** directly installable as a plugin: `vendor/` is
 generated, and the release build namespace-scopes any third-party code
 (ADR-005). Run `composer install` after cloning.
 
+### Run it on WordPress
+
+To try the plugin against a real WordPress + MySQL — with the React web app
+(`webapp/`) served live by the REST API — see
+[`docs/running-on-wordpress.md`](docs/running-on-wordpress.md). The short
+version, using the bundled Docker setup:
+
+```bash
+composer install
+cd webapp && npm ci && npm run build && cd ..
+docker compose up -d          # WordPress at http://localhost:8080 (admin/admin)
+```
+
+The plugin activates automatically, migrates the schema, and seeds a default
+branch, so **AutoWash → Web App** shows live data straight away.
+
 ---
 
 ## Quality gates
