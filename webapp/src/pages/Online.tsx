@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { api } from "../api/client";
 import { useAsync } from "../api/useAsync";
 import { Loading } from "../components/ui";
@@ -15,8 +16,12 @@ const STEPS = [
 
 export default function Online() {
   const services = useAsync(() => api.getServices());
+  const [selected, setSelected] = useState(0);
+  const [slot, setSlot] = useState("10:00 AM");
+  const [confirmed, setConfirmed] = useState(false);
   if (!services) return <Loading />;
   const bookable = services.filter((s) => s.onlineBookable);
+  const slots = ["10:00 AM", "10:45", "11:30", "13:00"];
 
   return (
     <div className="grid-2">
@@ -39,7 +44,12 @@ export default function Online() {
           </div>
           <div style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
             {bookable.map((s, i) => (
-              <div key={s.id} className="card" style={{ padding: 12, display: "flex", justifyContent: "space-between", alignItems: "center", border: i === 0 ? "2px solid var(--brand)" : undefined }}>
+              <div
+                key={s.id}
+                className="card"
+                onClick={() => { setSelected(i); setConfirmed(false); }}
+                style={{ padding: 12, cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", border: i === selected ? "2px solid var(--brand)" : undefined }}
+              >
                 <div>
                   <b>{s.name}</b>
                   <div style={{ color: "var(--muted)", fontSize: 12 }}>⏱ {s.durationMinutes} min</div>
@@ -48,10 +58,26 @@ export default function Online() {
               </div>
             ))}
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <span className="chip" style={{ background: "var(--brand)", color: "#fff", border: 0 }}>10:00 AM</span>
-              <span className="chip">10:45</span><span className="chip">11:30</span><span className="chip">13:00</span>
+              {slots.map((t) => (
+                <span
+                  key={t}
+                  className="chip"
+                  onClick={() => { setSlot(t); setConfirmed(false); }}
+                  style={{ cursor: "pointer", ...(slot === t ? { background: "var(--brand)", color: "#fff", border: 0 } : {}) }}
+                >
+                  {t}
+                </span>
+              ))}
             </div>
-            <button className="btn primary" style={{ justifyContent: "center" }}>Confirm Booking →</button>
+            {confirmed ? (
+              <div className="note" style={{ background: "var(--green-bg)", borderColor: "color-mix(in srgb, var(--green) 30%, transparent)", justifyContent: "center", textAlign: "center" }}>
+                ✅ Booking confirmed — {bookable[selected]?.name} at {slot}. WhatsApp confirmation sent.
+              </div>
+            ) : (
+              <button className="btn primary" style={{ justifyContent: "center" }} disabled={!bookable.length} onClick={() => setConfirmed(true)}>
+                Confirm Booking →
+              </button>
+            )}
           </div>
         </div>
       </div>

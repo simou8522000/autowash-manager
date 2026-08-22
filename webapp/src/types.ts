@@ -171,6 +171,44 @@ export interface NewVehicleInput {
   color?: string;
 }
 
+export interface NewServiceInput {
+  name: string;
+  price: number;
+  durationMinutes: number;
+  features?: string[];
+  onlineBookable: boolean;
+}
+
+export interface NewEmployeeInput {
+  name: string;
+  role: string;
+  commissionPct?: number;
+}
+
+export interface NewInventoryItemInput {
+  name: string;
+  unit: string;
+  stock: number;
+  minimum: number;
+}
+
+export type DiscountType = "percent" | "fixed";
+
+export interface NewCouponInput {
+  code: string;
+  discountType: DiscountType;
+  value: number;
+  validity?: string;
+}
+
+export interface NewBookingInput {
+  customerId: number;
+  vehicleId: number;
+  serviceId: number;
+  date: string;
+  time: string;
+}
+
 export type BookingAction = "start" | "complete" | "cancel" | "no_show";
 
 export const CURRENCY = "€";

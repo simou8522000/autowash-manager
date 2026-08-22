@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { api } from "../api/client";
 import { useAsync } from "../api/useAsync";
-import { Avatar, Loading, StatusBadge } from "../components/ui";
-import { money, type BookingAction } from "../types";
+import { Avatar, Loading, Modal, StatusBadge } from "../components/ui";
+import { money, type BookingAction, type Customer, type Service, type Vehicle } from "../types";
 
 export default function Bookings() {
   const [view, setView] = useState<"list" | "calendar">("list");
   const [refresh, setRefresh] = useState(0);
   const bookings = useAsync(() => api.getBookings(), [refresh]);
+  const customers = useAsync(() => api.getCustomers());
+  const vehicles = useAsync(() => api.getVehicles());
+  const services = useAsync(() => api.getServices());
+  const [adding, setAdding] = useState(false);
 
   async function act(id: number, action: BookingAction) {
     await api.transitionBooking(id, action);
@@ -26,9 +30,22 @@ export default function Bookings() {
             <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>List</button>
             <button className={view === "calendar" ? "on" : ""} onClick={() => setView("calendar")}>Calendar</button>
           </div>
-          <button className="btn primary">+ New Booking</button>
+          <button className="btn primary" onClick={() => setAdding(true)}>+ New Booking</button>
         </div>
       </div>
+
+      {adding && (
+        <NewBookingModal
+          customers={customers ?? []}
+          vehicles={vehicles ?? []}
+          services={services ?? []}
+          onClose={() => setAdding(false)}
+          onSaved={() => {
+            setAdding(false);
+            setRefresh((n) => n + 1);
+          }}
+        />
+      )}
 
       {!bookings ? (
         <Loading />
@@ -77,6 +94,77 @@ export default function Bookings() {
         <CalendarView />
       )}
     </>
+  );
+}
+
+function NewBookingModal({
+  customers,
+  vehicles,
+  services,
+  onClose,
+  onSaved,
+}: {
+  customers: Customer[];
+  vehicles: Vehicle[];
+  services: Service[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [customerId, setCustomerId] = useState<number>(customers[0]?.id ?? 0);
+  const [vehicleId, setVehicleId] = useState<number>(0);
+  const [serviceId, setServiceId] = useState<number>(services[0]?.id ?? 0);
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const owned = vehicles.filter((v) => v.ownerId === customerId);
+
+  async function submit() {
+    if (!customerId || !serviceId || !date.trim() || !time.trim()) {
+      setError("Customer, service, date and time are required.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      await api.createBooking({ customerId, vehicleId, serviceId, date: date.trim(), time: time.trim() });
+      onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal title="New Booking" onClose={onClose}>
+      <div className="field">
+        <label>Customer</label>
+        <select value={customerId} onChange={(e) => { setCustomerId(Number(e.target.value)); setVehicleId(0); }}>
+          {customers.map((c) => (<option key={c.id} value={c.id}>{c.name}</option>))}
+        </select>
+      </div>
+      <div className="field">
+        <label>Vehicle</label>
+        <select value={vehicleId} onChange={(e) => setVehicleId(Number(e.target.value))}>
+          <option value={0}>— None —</option>
+          {owned.map((v) => (<option key={v.id} value={v.id}>{v.label} ({v.plate})</option>))}
+        </select>
+      </div>
+      <div className="field">
+        <label>Service</label>
+        <select value={serviceId} onChange={(e) => setServiceId(Number(e.target.value))}>
+          {services.map((s) => (<option key={s.id} value={s.id}>{s.name} — {money(s.price)}</option>))}
+        </select>
+      </div>
+      <div className="field"><label>Date</label><input value={date} onChange={(e) => setDate(e.target.value)} placeholder="20 Aug" /></div>
+      <div className="field"><label>Time</label><input value={time} onChange={(e) => setTime(e.target.value)} placeholder="10:00" /></div>
+      {error && <div className="note" style={{ background: "var(--red-bg)", borderColor: "color-mix(in srgb, var(--red) 30%, transparent)" }}>⚠️ {error}</div>}
+      <div className="actions">
+        <button className="btn ghost" onClick={onClose} disabled={saving}>Cancel</button>
+        <button className="btn primary" onClick={submit} disabled={saving}>{saving ? "Saving…" : "Create Booking"}</button>
+      </div>
+    </Modal>
   );
 }
 

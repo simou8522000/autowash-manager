@@ -9,7 +9,12 @@ import type {
   Invoice,
   LoyaltyMember,
   LoyaltyRules,
+  NewBookingInput,
+  NewCouponInput,
   NewCustomerInput,
+  NewEmployeeInput,
+  NewInventoryItemInput,
+  NewServiceInput,
   NewVehicleInput,
   PaymentSummary,
   ReportData,
@@ -55,6 +60,15 @@ export interface ApiClient {
   createCustomer(input: NewCustomerInput): Promise<{ id: number }>;
   registerVehicle(input: NewVehicleInput): Promise<{ id: number }>;
   transitionBooking(id: number, action: BookingAction): Promise<void>;
+  createBooking(input: NewBookingInput): Promise<{ id: number }>;
+  createService(input: NewServiceInput): Promise<{ id: number }>;
+  createEmployee(input: NewEmployeeInput): Promise<{ id: number }>;
+  addInventoryItem(input: NewInventoryItemInput): Promise<{ id: number }>;
+  adjustInventory(id: number, delta: number): Promise<void>;
+  createCoupon(input: NewCouponInput): Promise<{ code: string }>;
+  earnLoyaltyPoints(memberId: number, points: number): Promise<void>;
+  redeemLoyaltyPoints(memberId: number, points: number): Promise<void>;
+  createWhatsAppTemplate(input: WhatsAppTemplate): Promise<void>;
 }
 
 const ACTION_STATUS: Record<BookingAction, Booking["status"]> = {
@@ -121,6 +135,93 @@ export const mockClient: ApiClient = {
     if (booking) booking.status = ACTION_STATUS[action];
     return delay(undefined);
   },
+  createBooking: (input) => {
+    const id = Math.max(1041, ...mock.bookings.map((b) => b.id)) + 1;
+    const customer = mock.customers.find((c) => c.id === input.customerId);
+    const vehicle = mock.vehicles.find((v) => v.id === input.vehicleId);
+    const service = mock.services.find((s) => s.id === input.serviceId);
+    mock.bookings.unshift({
+      id,
+      customer: customer?.name ?? `Customer #${input.customerId}`,
+      vehicle: vehicle?.label ?? `Vehicle #${input.vehicleId}`,
+      service: service?.name ?? `Service #${input.serviceId}`,
+      date: input.date,
+      time: input.time,
+      status: "confirmed",
+      amount: service?.price ?? 0,
+    });
+    return delay({ id });
+  },
+  createService: (input) => {
+    const id = Math.max(0, ...mock.services.map((s) => s.id)) + 1;
+    mock.services.push({
+      id,
+      name: input.name,
+      price: input.price,
+      durationMinutes: input.durationMinutes,
+      features: input.features ?? [],
+      onlineBookable: input.onlineBookable,
+    });
+    return delay({ id });
+  },
+  createEmployee: (input) => {
+    const id = Math.max(0, ...mock.employees.map((e) => e.id)) + 1;
+    mock.employees.push({
+      id,
+      name: input.name,
+      role: input.role,
+      carsToday: 0,
+      status: "working",
+      carsTotal: 0,
+      revenueGenerated: 0,
+      avgServiceMinutes: 0,
+      commissionPct: input.commissionPct ?? 0,
+      rating: 5.0,
+    });
+    return delay({ id });
+  },
+  addInventoryItem: (input) => {
+    const id = Math.max(0, ...mock.inventory.map((i) => i.id)) + 1;
+    mock.inventory.push({
+      id,
+      name: input.name,
+      unit: input.unit,
+      stock: input.stock,
+      minimum: input.minimum,
+    });
+    return delay({ id });
+  },
+  adjustInventory: (id, delta) => {
+    const item = mock.inventory.find((i) => i.id === id);
+    if (item) item.stock = Math.max(0, item.stock + delta);
+    return delay(undefined);
+  },
+  createCoupon: (input) => {
+    const discount =
+      input.discountType === "percent" ? `${input.value}% OFF` : `€${input.value} OFF`;
+    mock.coupons.unshift({
+      code: input.code,
+      discount,
+      validity: input.validity?.trim() || "No expiry",
+      uses: 0,
+      revenue: 0,
+    });
+    return delay({ code: input.code });
+  },
+  earnLoyaltyPoints: (memberId, points) => {
+    const member = mock.loyaltyMembers.find((m) => m.id === memberId);
+    if (member) member.points += points;
+    return delay(undefined);
+  },
+  redeemLoyaltyPoints: (memberId, points) => {
+    const member = mock.loyaltyMembers.find((m) => m.id === memberId);
+    if (member) member.points = Math.max(0, member.points - points);
+    return delay(undefined);
+  },
+  createWhatsAppTemplate: (input) => {
+    mock.whatsappTemplates.unshift(input);
+    return delay(undefined);
+  },
 };
 
 /**
@@ -172,6 +273,30 @@ function restClient(base: string): ApiClient {
     transitionBooking: async (id, action) => {
       await post(`/bookings/${id}/transition`, { action });
     },
+    // No REST endpoint yet — withFallback routes these to the mock client.
+    createBooking: () => Promise.reject(new Error("not implemented")),
+    createService: () => Promise.reject(new Error("not implemented")),
+    createEmployee: () => Promise.reject(new Error("not implemented")),
+    addInventoryItem: (input) => post("/inventory", input),
+    adjustInventory: async (id, delta) => {
+      await post(`/inventory/${id}/adjust`, { delta });
+    },
+    createCoupon: async (input) => {
+      await post("/coupons", {
+        code: input.code,
+        discountType: input.discountType === "percent" ? "percentage" : "fixed",
+        discountValue: input.value,
+      });
+      return { code: input.code };
+    },
+    earnLoyaltyPoints: async (memberId, points) => {
+      await post(`/loyalty/accounts/${memberId}/earn`, { points });
+    },
+    redeemLoyaltyPoints: async (memberId, points) => {
+      await post(`/loyalty/accounts/${memberId}/redeem`, { points });
+    },
+    // No REST endpoint yet — withFallback routes this to the mock client.
+    createWhatsAppTemplate: () => Promise.reject(new Error("not implemented")),
   };
 }
 
