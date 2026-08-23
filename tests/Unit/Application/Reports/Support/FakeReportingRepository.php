@@ -76,6 +76,29 @@ final class FakeReportingRepository implements ReportingRepositoryInterface
         return [];
     }
 
+    /**
+     * @param list<int> $customerIds
+     */
+    public array $lastCustomerIds = [];
+
+    public function customerLifetimeStats(BranchId $branchId, array $customerIds, Currency $currency): array
+    {
+        $this->lastBranchId    = $branchId;
+        $this->lastCurrency    = $currency;
+        $this->lastCustomerIds = $customerIds;
+
+        return [];
+    }
+
+    public int $returningRate = 42;
+
+    public function returningCustomerRate(BranchId $branchId): int
+    {
+        $this->lastBranchId = $branchId;
+
+        return $this->returningRate;
+    }
+
     private function record(BranchId $branchId, DateRange $range, Currency $currency): void
     {
         $this->lastBranchId = $branchId;

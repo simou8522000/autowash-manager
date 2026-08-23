@@ -9,6 +9,7 @@ use AutoWashManager\Domain\Customer\Customer;
 use AutoWashManager\Domain\Customer\CustomerId;
 use AutoWashManager\Domain\Customer\CustomerRepositoryInterface;
 use AutoWashManager\Domain\Customer\Exception\CustomerNotFoundException;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\Event\EventInterface;
 use AutoWashManager\Domain\Shared\PaginatedResult;
 use AutoWashManager\Domain\Shared\Pagination;
@@ -159,6 +160,14 @@ final class FakeCustomerRepository implements CustomerRepositoryInterface
     public function countActive(BranchId $branchId): int
     {
         throw new LogicException('countActive() is not exercised by these tests.');
+    }
+
+    public function countCreatedBetween(BranchId $branchId, DateRange $range): int
+    {
+        return count(array_filter(
+            $this->atBranch($branchId),
+            static fn (Customer $c): bool => $c->createdAt() >= $range->start && $c->createdAt() < $range->end
+        ));
     }
 
     /**

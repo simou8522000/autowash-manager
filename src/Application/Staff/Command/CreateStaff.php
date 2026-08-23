@@ -25,6 +25,8 @@ final readonly class CreateStaff
         public string $fullName,
         public ?PhoneNumber $phone = null,
         public int $displayOrder = 0,
+        public ?string $role = null,
+        public int $commissionPct = 0,
     ) {
     }
 }

@@ -333,6 +333,40 @@ final class WpdbReportingRepositoryIntegrationTest extends IntegrationTestCase
     }
 
     // ---------------------------------------------------------------------
+    // Returning-customer rate
+    // ---------------------------------------------------------------------
+
+    public function testReturningRateIsTheShareOfRepeatCustomers(): void
+    {
+        // Customer 10 completes twice (repeat); 11 completes once; 12 only cancels.
+        $this->seedCompleted('2026-08-01 09:00:00', customerId: 10);
+        $this->seedCompleted('2026-08-05 09:00:00', customerId: 10);
+        $this->seedCompleted('2026-08-02 09:00:00', customerId: 11);
+        $this->seedCancelled('2026-08-03 09:00:00', customerId: 12);
+
+        // Served = {10, 11}; returning = {10} → 50%.
+        $this->assertSame(50, $this->reports->returningCustomerRate(BranchId::fromInt(self::BRANCH)));
+    }
+
+    public function testReturningRateIsZeroWithoutCompletedBookings(): void
+    {
+        $this->seedScheduled('2026-08-01 09:00:00', customerId: 10);
+
+        $this->assertSame(0, $this->reports->returningCustomerRate(BranchId::fromInt(self::BRANCH)));
+    }
+
+    public function testReturningRateIsBranchScoped(): void
+    {
+        // A repeat customer at another branch must not affect this branch's rate.
+        $this->seedCompleted('2026-08-01 09:00:00', customerId: 10, branchId: self::OTHER_BRANCH);
+        $this->seedCompleted('2026-08-02 09:00:00', customerId: 10, branchId: self::OTHER_BRANCH);
+        $this->seedCompleted('2026-08-03 09:00:00', customerId: 11, branchId: self::BRANCH);
+
+        // This branch has one customer with a single completed booking → 0% returning.
+        $this->assertSame(0, $this->reports->returningCustomerRate(BranchId::fromInt(self::BRANCH)));
+    }
+
+    // ---------------------------------------------------------------------
     // Seeding helpers — bookings written through the real repository
     // ---------------------------------------------------------------------
 

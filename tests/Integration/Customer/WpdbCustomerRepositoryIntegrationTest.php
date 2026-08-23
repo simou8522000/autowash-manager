@@ -13,6 +13,7 @@ use AutoWashManager\Domain\Customer\Exception\CustomerNotFoundException;
 use AutoWashManager\Domain\Customer\Exception\CustomerPersistenceException;
 use AutoWashManager\Domain\Customer\Name\BusinessName;
 use AutoWashManager\Domain\Customer\Name\PersonName;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\EmailAddress;
 use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
@@ -257,6 +258,32 @@ final class WpdbCustomerRepositoryIntegrationTest extends IntegrationTestCase
     }
 
     // ---------------------------------------------------------------------
+    // New customers in a range (the dashboard's "new customers" figure)
+    // ---------------------------------------------------------------------
+
+    public function testCountCreatedBetweenCountsOnlyThatBranchAndRange(): void
+    {
+        // Two created inside August, one before it, one at another branch.
+        $this->saveWithCreatedAt(self::BRANCH_A, 'In One', '0500000001', '2026-08-10 09:00:00');
+        $this->saveWithCreatedAt(self::BRANCH_A, 'In Two', '0500000002', '2026-08-20 18:00:00');
+        $this->saveWithCreatedAt(self::BRANCH_A, 'Before', '0500000003', '2026-07-31 23:59:59');
+        $this->saveWithCreatedAt(self::BRANCH_B, 'Other', '0500000004', '2026-08-15 12:00:00');
+
+        $count = $this->repository->countCreatedBetween(BranchId::fromInt(self::BRANCH_A), $this->august());
+        $this->assertSame(2, $count);
+    }
+
+    public function testCountCreatedBetweenRangeIsHalfOpen(): void
+    {
+        // Exactly at the start is included; exactly at the end is excluded.
+        $this->saveWithCreatedAt(self::BRANCH_A, 'At Start', '0500000001', '2026-08-01 00:00:00');
+        $this->saveWithCreatedAt(self::BRANCH_A, 'At End', '0500000002', '2026-09-01 00:00:00');
+
+        $count = $this->repository->countCreatedBetween(BranchId::fromInt(self::BRANCH_A), $this->august());
+        $this->assertSame(1, $count);
+    }
+
+    // ---------------------------------------------------------------------
     // Surrogate-key lookups (unscoped — the id is globally unique)
     // ---------------------------------------------------------------------
 
@@ -301,6 +328,24 @@ final class WpdbCustomerRepositoryIntegrationTest extends IntegrationTestCase
             BranchId::fromInt($branch),
             PersonName::of($first, $last),
             PhoneNumber::fromInput($phone, '966'),
+        );
+    }
+
+    private function saveWithCreatedAt(int $branch, string $first, string $phone, string $createdAtUtc): void
+    {
+        $this->repository->save(Customer::create(
+            BranchId::fromInt($branch),
+            PersonName::of($first),
+            PhoneNumber::fromInput($phone, '966'),
+            now: new DateTimeImmutable($createdAtUtc, new DateTimeZone('UTC')),
+        ));
+    }
+
+    private function august(): DateRange
+    {
+        return DateRange::between(
+            new DateTimeImmutable('2026-08-01 00:00:00', new DateTimeZone('UTC')),
+            new DateTimeImmutable('2026-09-01 00:00:00', new DateTimeZone('UTC'))
         );
     }
 }

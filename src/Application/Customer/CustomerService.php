@@ -21,6 +21,7 @@ use AutoWashManager\Domain\Customer\CustomerRepositoryInterface;
 use AutoWashManager\Domain\Customer\Exception\CustomerNotFoundException;
 use AutoWashManager\Domain\Shared\Exception\InvalidValueException;
 use AutoWashManager\Domain\Shared\PaginatedResult;
+use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\Pagination;
 use AutoWashManager\Domain\Shared\PhoneNumber;
 
@@ -249,6 +250,17 @@ final class CustomerService
     public function search(BranchId $branchId, string $term, Pagination $pagination): PaginatedResult
     {
         return $this->customers->search($branchId, $term, $pagination);
+    }
+
+    /**
+     * How many customers were first registered at the branch within the range —
+     * the dashboard's "new customers" figure. Delegates the branch-scoped count to
+     * the repository; the caller supplies the range (typically the branch-local
+     * day as a UTC range).
+     */
+    public function newCustomerCount(BranchId $branchId, DateRange $range): int
+    {
+        return $this->customers->countCreatedBetween($branchId, $range);
     }
 
     /**

@@ -29,6 +29,11 @@ final class Tables
     public const WASH_BAYS     = 'wash_bays';
     public const BOOKINGS      = 'bookings';
     public const BOOKING_ITEMS = 'booking_items';
+    public const PAYMENTS      = 'payments';
+    public const INVENTORY     = 'inventory';
+    public const LOYALTY       = 'loyalty_accounts';
+    public const COUPONS       = 'coupons';
+    public const REVIEWS       = 'reviews';
     public const LOGS          = 'logs';
     public const EVENT_LOG     = 'event_log';
 
@@ -99,6 +104,31 @@ final class Tables
         return self::name(self::BOOKING_ITEMS);
     }
 
+    public static function payments(): string
+    {
+        return self::name(self::PAYMENTS);
+    }
+
+    public static function inventory(): string
+    {
+        return self::name(self::INVENTORY);
+    }
+
+    public static function loyaltyAccounts(): string
+    {
+        return self::name(self::LOYALTY);
+    }
+
+    public static function coupons(): string
+    {
+        return self::name(self::COUPONS);
+    }
+
+    public static function reviews(): string
+    {
+        return self::name(self::REVIEWS);
+    }
+
     /**
      * Every table the plugin owns, child-first.
      *
@@ -124,6 +154,11 @@ final class Tables
     public static function all(): array
     {
         return [
+            self::name(self::REVIEWS),
+            self::name(self::PAYMENTS),
+            self::name(self::COUPONS),
+            self::name(self::LOYALTY),
+            self::name(self::INVENTORY),
             self::name(self::BOOKING_ITEMS),
             self::name(self::BOOKINGS),
             self::name(self::VEHICLES),

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AutoWashManager\Core\Provider;
 
+use AutoWashManager\Admin\App\AppScreen;
 use AutoWashManager\Admin\Booking\BookingController;
 use AutoWashManager\Admin\Booking\BookingScreen;
 use AutoWashManager\Admin\Booking\View\BookingFormView;
@@ -44,6 +45,7 @@ use AutoWashManager\Admin\WashBay\WashBayController;
 use AutoWashManager\Admin\WashBay\WashBayScreen;
 use AutoWashManager\Application\Booking\BookingService;
 use AutoWashManager\Application\Branch\BranchService;
+use AutoWashManager\Domain\Branch\BranchRepositoryInterface;
 use AutoWashManager\Application\Customer\CustomerService;
 use AutoWashManager\Application\Dashboard\DashboardService;
 use AutoWashManager\Application\Reports\ReportService;
@@ -54,6 +56,7 @@ use AutoWashManager\Application\Vehicle\VehicleService;
 use AutoWashManager\Application\WashBay\WashBayService;
 use AutoWashManager\Core\Config\Config;
 use AutoWashManager\Core\Container\Container;
+use AutoWashManager\Core\Plugin;
 use AutoWashManager\Core\Lifecycle\SchemaUpdaterInterface;
 
 /**
@@ -329,8 +332,17 @@ final class AdminProvider extends AbstractServiceProvider
         );
 
         $container->singleton(
+            AppScreen::class,
+            static fn (Container $c): AppScreen => new AppScreen(
+                $c->get(Plugin::class),
+                $c->get(BranchRepositoryInterface::class)
+            )
+        );
+
+        $container->singleton(
             AdminMenu::class,
             static fn (Container $c): AdminMenu => new AdminMenu(
+                $c->get(AppScreen::class),
                 $c->get(DashboardScreen::class),
                 $c->get(BranchScreen::class),
                 $c->get(ServiceScreen::class),

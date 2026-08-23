@@ -9,12 +9,18 @@ use AutoWashManager\Core\Provider\AdminProvider;
 use AutoWashManager\Core\Provider\BookingProvider;
 use AutoWashManager\Core\Provider\BranchProvider;
 use AutoWashManager\Core\Provider\CoreProvider;
+use AutoWashManager\Core\Provider\CouponProvider;
 use AutoWashManager\Core\Provider\CustomerProvider;
 use AutoWashManager\Core\Provider\DashboardProvider;
 use AutoWashManager\Core\Provider\VehicleProvider;
 use AutoWashManager\Core\Provider\DatabaseProvider;
+use AutoWashManager\Core\Provider\InventoryProvider;
 use AutoWashManager\Core\Provider\LoggingProvider;
+use AutoWashManager\Core\Provider\LoyaltyProvider;
+use AutoWashManager\Core\Provider\PaymentProvider;
 use AutoWashManager\Core\Provider\ReportingProvider;
+use AutoWashManager\Core\Provider\RestProvider;
+use AutoWashManager\Core\Provider\ReviewProvider;
 use AutoWashManager\Core\Provider\ServiceCatalogProvider;
 use AutoWashManager\Core\Provider\ServiceProviderInterface;
 use AutoWashManager\Core\Provider\StaffProvider;
@@ -57,8 +63,14 @@ final class Plugin
         ServiceCatalogProvider::class,
         StaffProvider::class,
         WashBayProvider::class,
+        PaymentProvider::class,
+        InventoryProvider::class,
+        LoyaltyProvider::class,
+        CouponProvider::class,
+        ReviewProvider::class,
         ReportingProvider::class,
         DashboardProvider::class,
+        RestProvider::class,
         AdminProvider::class,
     ];
 

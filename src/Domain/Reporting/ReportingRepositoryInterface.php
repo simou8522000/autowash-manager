@@ -88,4 +88,27 @@ interface ReportingRepositoryInterface
      * @return list<CustomerRevenue>
      */
     public function topCustomers(BranchId $branchId, DateRange $range, Currency $currency, int $limit): array;
+
+    /**
+     * Lifetime figures (visits, total spent, last visit) for the given customers
+     * of a branch, derived from their completed bookings. Customers with no
+     * completed booking are simply absent from the result.
+     *
+     * @param list<int> $customerIds
+     *
+     * @return array<int, CustomerLifetimeStats> Keyed by customer id.
+     */
+    public function customerLifetimeStats(BranchId $branchId, array $customerIds, Currency $currency): array;
+
+    /**
+     * The share of a branch's customers who are repeat customers, as a whole
+     * percentage (0..100).
+     *
+     * Measured over completed bookings for the whole life of the branch: of the
+     * customers who have ever completed a wash, what fraction have completed more
+     * than one. It is a health metric, so it is deliberately not range-scoped — a
+     * single day is too small a window for a repeat-rate to mean anything. Returns
+     * 0 when no customer has a completed booking yet.
+     */
+    public function returningCustomerRate(BranchId $branchId): int;
 }

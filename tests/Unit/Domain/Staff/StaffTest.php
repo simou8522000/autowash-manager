@@ -149,6 +149,50 @@ final class StaffTest extends TestCase
     }
 
     // ---------------------------------------------------------------------
+    // Role and commission
+    // ---------------------------------------------------------------------
+
+    public function testRoleAndCommissionAreStored(): void
+    {
+        $staff = Staff::create(
+            branchId: BranchId::fromInt(self::BRANCH),
+            fullName: 'Omar',
+            role: '  Detailer  ',
+            commissionPct: 12,
+        );
+
+        $this->assertSame('Detailer', $staff->role());
+        $this->assertSame(12, $staff->commissionPct());
+    }
+
+    public function testRoleAndCommissionDefaultToNoneAndZero(): void
+    {
+        $staff = $this->newStaff();
+
+        $this->assertNull($staff->role());
+        $this->assertSame(0, $staff->commissionPct());
+    }
+
+    public function testABlankRoleIsStoredAsNull(): void
+    {
+        $staff = Staff::create(branchId: BranchId::fromInt(self::BRANCH), fullName: 'Omar', role: '   ');
+
+        $this->assertNull($staff->role());
+    }
+
+    public function testCommissionOutsideTheRangeIsRejected(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        Staff::create(branchId: BranchId::fromInt(self::BRANCH), fullName: 'Omar', commissionPct: 150);
+    }
+
+    public function testANegativeCommissionIsRejected(): void
+    {
+        $this->expectException(InvalidValueException::class);
+        Staff::create(branchId: BranchId::fromInt(self::BRANCH), fullName: 'Omar', commissionPct: -1);
+    }
+
+    // ---------------------------------------------------------------------
     // Identity
     // ---------------------------------------------------------------------
 
@@ -302,6 +346,8 @@ final class StaffTest extends TestCase
             phone: null,
             status: $status,
             displayOrder: 0,
+            role: null,
+            commissionPct: 0,
             createdAt: $createdAt ?? $moment,
             updatedAt: $updatedAt ?? $moment,
         );

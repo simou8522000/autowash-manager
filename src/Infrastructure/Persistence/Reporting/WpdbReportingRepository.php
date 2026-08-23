@@ -8,6 +8,7 @@ use AutoWashManager\Database\Repository\AbstractRepository;
 use AutoWashManager\Database\Schema\Tables;
 use AutoWashManager\Domain\Booking\BookingStatus;
 use AutoWashManager\Domain\Branch\BranchId;
+use AutoWashManager\Domain\Reporting\CustomerLifetimeStats;
 use AutoWashManager\Domain\Reporting\CustomerRevenue;
 use AutoWashManager\Domain\Reporting\PeriodRevenue;
 use AutoWashManager\Domain\Reporting\ReportingRepositoryInterface;
@@ -18,6 +19,8 @@ use AutoWashManager\Domain\Reporting\StatusCounts;
 use AutoWashManager\Domain\Shared\Currency;
 use AutoWashManager\Domain\Shared\DateRange;
 use AutoWashManager\Domain\Shared\Money;
+use DateTimeImmutable;
+use DateTimeZone;
 use LogicException;
 
 /**
@@ -235,6 +238,89 @@ final class WpdbReportingRepository extends AbstractRepository implements Report
         return $customers;
     }
 
+    public function customerLifetimeStats(BranchId $branchId, array $customerIds, Currency $currency): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $customerIds)));
+
+        if ([] === $ids) {
+            return [];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($ids), '%d'));
+
+        [$where, $params] = $this->scopedWhere(
+            ['`status` = %s', sprintf('`customer_id` IN (%s)', $placeholders)],
+            [BookingStatus::Completed->value, ...$ids],
+            $branchId
+        );
+
+        $sql = sprintf(
+            'SELECT `customer_id` AS customer_id, COUNT(*) AS visits, '
+            . 'COALESCE(SUM(`total_minor_units`), 0) AS spent, '
+            . 'MAX(`scheduled_start`) AS last_visit '
+            . 'FROM %s WHERE %s GROUP BY `customer_id`',
+            $this->quotedTable(),
+            $where
+        );
+
+        $prepared = $this->prepare($sql, $params);
+
+        /** @var list<array<string, mixed>> $rows */
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- argument is already prepared by prepare().
+        $rows = $this->wpdb->get_results($prepared, ARRAY_A);
+
+        $stats = [];
+
+        foreach ($rows as $row) {
+            $id = (int) ($row['customer_id'] ?? 0);
+
+            $stats[$id] = new CustomerLifetimeStats(
+                customerId: $id,
+                visits: (int) ($row['visits'] ?? 0),
+                spent: Money::fromMinorUnits((int) ($row['spent'] ?? 0), $currency),
+                lastVisitAt: $this->parseStoredDateTime($row['last_visit'] ?? null),
+            );
+        }
+
+        return $stats;
+    }
+
+    public function returningCustomerRate(BranchId $branchId): int
+    {
+        // One pass over the branch's completed bookings, grouped per customer, then
+        // aggregated: `served` is how many distinct customers have ever completed a
+        // wash, `returning` how many did so more than once. COUNT / SUM(CASE ...)
+        // over a derived table is shared by MySQL and SQLite, so the integration
+        // suite exercises the real SQL.
+        [$where, $params] = $this->scopedWhere(
+            ['`status` = %s'],
+            [BookingStatus::Completed->value],
+            $branchId
+        );
+
+        // `returners` rather than `returning`: RETURNING is a reserved keyword in
+        // both SQLite and MySQL 8, and using it as a column alias mis-parses.
+        $sql = sprintf(
+            'SELECT COUNT(*) AS served, '
+            . 'COALESCE(SUM(CASE WHEN visits > 1 THEN 1 ELSE 0 END), 0) AS returners FROM ('
+            . 'SELECT `customer_id`, COUNT(*) AS visits FROM %s WHERE %s GROUP BY `customer_id`'
+            . ') t',
+            $this->quotedTable(),
+            $where
+        );
+
+        /** @var array<string, mixed>|null $row */
+        // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- argument is already prepared by prepare().
+        $row = $this->wpdb->get_row($this->prepare($sql, $params), ARRAY_A);
+
+        $served = (int) ($row['served'] ?? 0);
+        if (0 === $served) {
+            return 0;
+        }
+
+        return (int) round((int) ($row['returners'] ?? 0) / $served * 100);
+    }
+
     // -----------------------------------------------------------------------
     // Internals
     // -----------------------------------------------------------------------
@@ -265,6 +351,25 @@ final class WpdbReportingRepository extends AbstractRepository implements Report
             $range->start->format(self::DATETIME_FORMAT),
             $range->end->format(self::DATETIME_FORMAT),
         ];
+    }
+
+    /**
+     * Parses a stored `Y-m-d H:i:s` datetime (UTC) into an immutable instant, or
+     * null when the value is missing — MAX() over an empty group yields null.
+     */
+    private function parseStoredDateTime(mixed $value): ?DateTimeImmutable
+    {
+        if (!is_string($value) || '' === $value) {
+            return null;
+        }
+
+        $parsed = DateTimeImmutable::createFromFormat(
+            self::DATETIME_FORMAT,
+            $value,
+            new DateTimeZone('UTC')
+        );
+
+        return false === $parsed ? null : $parsed;
     }
 
     /**

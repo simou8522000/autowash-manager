@@ -1,0 +1,96 @@
+# Local WordPress environment for trying AutoWash Manager end-to-end.
+#
+# This is a DEVELOPER convenience for running the plugin against a real
+# WordPress + MySQL, not a production or CI artifact. See
+# docs/running-on-wordpress.md for the full walkthrough.
+#
+# Before `docker compose up` (both are host steps — vendor/ and the built web
+# app are generated, never committed):
+#   composer install
+#   cd webapp && npm ci && npm run build && cd ..
+#
+# Then:
+#   docker compose up -d
+#   # wait for the "AutoWash Manager activated" line:
+#   docker compose logs -f wp-cli
+#   # open http://localhost:8080/wp-admin  (admin / admin)  →  AutoWash → Web App
+
+services:
+  db:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: wordpress
+      MYSQL_ROOT_PASSWORD: wordpress
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-pwordpress"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:6-php8.2-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DEBUG: "1"
+    volumes:
+      - wp-core:/var/www/html
+      # Mount this repository as the plugin. vendor/ (Composer) and webapp/dist
+      # (Vite build) must exist on the host first — see the header above.
+      - .:/var/www/html/wp-content/plugins/autowash-manager
+
+  # One-shot: waits for WordPress to be configured, installs the site, then
+  # activates the plugin (which runs the migrations and seeds the default
+  # branch). It exits once done; re-running `docker compose up` is idempotent.
+  wp-cli:
+    image: wordpress:cli-php8.2
+    depends_on:
+      wordpress:
+        condition: service_started
+      db:
+        condition: service_healthy
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wp-core:/var/www/html
+      - .:/var/www/html/wp-content/plugins/autowash-manager
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        # wp-config.php is written by the wordpress container into the shared
+        # volume; wait for it before touching the database.
+        until [ -f /var/www/html/wp-config.php ]; do echo "waiting for wp-config…"; sleep 3; done
+        until wp core is-installed --allow-root 2>/dev/null; do
+          wp core install \
+            --url=http://localhost:8080 \
+            --title="AutoWash Demo" \
+            --admin_user=admin \
+            --admin_password=admin \
+            --admin_email=admin@example.com \
+            --skip-email --allow-root || sleep 5
+        done
+        wp plugin activate autowash-manager --allow-root
+        echo "----------------------------------------------------------------"
+        echo "AutoWash Manager activated."
+        echo "Open http://localhost:8080/wp-admin  (admin / admin)"
+        echo "Then: AutoWash → Web App"
+        echo "----------------------------------------------------------------"
+
+volumes:
+  db-data:
+  wp-core:
