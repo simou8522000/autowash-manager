@@ -19,6 +19,7 @@
 *.zip binary
 *.pdf binary
 *.mo binary
+*.jar binary
 
 # ---------------------------------------------------------------------------
 # Files excluded from the distributed archive.
@@ -39,3 +40,5 @@
 /phpunit.xml.dist   export-ignore
 /ARCHITECTURE.md    export-ignore
 /README.md          export-ignore
+/android            export-ignore
+*.bat text eol=crlf

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">الأوراد النورانية</string>
+    <string name="channel_name">التذكيرات اليومية</string>
+    <string name="channel_description">تذكيرات الصباح والعصر والمساء</string>
+    <string name="reminder_fajr_title">تذكير الصباح 🌅</string>
+    <string name="reminder_fajr_body">حان وقت أذكار الصباح والورد اليومي</string>
+    <string name="reminder_asr_title">تذكير العصر ☀️</string>
+    <string name="reminder_asr_body">حان وقت الورد اليومي</string>
+    <string name="reminder_maghrib_title">تذكير المساء 🌙</string>
+    <string name="reminder_maghrib_body">حان وقت أذكار المساء</string>
+</resources>
